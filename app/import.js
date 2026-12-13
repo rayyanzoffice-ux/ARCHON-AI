@@ -208,7 +208,8 @@ function spaces(lines, w, h, u) {
     )
       mask.fill(1, j * w + x1, j * w + x2);
   }
-  let skipped = 0;
+  let skipped = 0,
+    irregular = 0;
   for (let i = 0; i < mask.length; i++) {
     if (mask[i]) continue;
     let lo = w,
@@ -241,7 +242,43 @@ function spaces(lines, w, h, u) {
     const a = hi - lo + 1,
       b = bottom - top + 1;
     if (n < a * b * 0.96) {
-      skipped++;
+      // Largest interior rectangle via monotone histogram stack. Nonrectangular
+      // zones remain flagged because this loses alcoves and circulation areas.
+      const member = new Uint8Array(a * b),
+        heights = new Int32Array(a + 1);
+      for (let j = 0; j < n; j++)
+        member[(((q[j] / w) | 0) - top) * a + ((q[j] % w) - lo)] = 1;
+      let best = { area: 0 };
+      for (let row = 0; row < b; row++) {
+        const stack = [];
+        for (let col = 0; col <= a; col++) {
+          heights[col] =
+            col < a && member[row * a + col] ? heights[col] + 1 : 0;
+          while (stack.length && heights[stack.at(-1)] > heights[col]) {
+            const height = heights[stack.pop()],
+              start = stack.length ? stack.at(-1) + 1 : 0;
+            const width = col - start,
+              area = width * height;
+            if (area > best.area) best = { area, width, height, start, row };
+          }
+          stack.push(col);
+        }
+      }
+      if (
+        best.area >= n * 0.22 &&
+        Math.min(best.width, best.height) * u > 0.65
+      ) {
+        rooms.push({
+          id: "R" + (rooms.length + 1),
+          kind: "utility",
+          irregular: true,
+          x: round((lo + best.start) * u),
+          z: round((top + best.row - best.height + 1) * u),
+          w: round(best.width * u),
+          d: round(best.height * u),
+        });
+        irregular++;
+      } else skipped++;
       continue;
     }
     rooms.push({
@@ -253,7 +290,7 @@ function spaces(lines, w, h, u) {
       d: round(b * u),
     });
   }
-  return { rooms, skipped };
+  return { rooms, skipped, irregular };
 }
 
 export async function recognize(file) {
@@ -280,7 +317,7 @@ export async function recognize(file) {
     Z: round(Z * u),
     t: ext === "dxf" ? 0.15 : round(t * u),
   }));
-  const { rooms, skipped } = spaces(lines, w, h, u);
+  const { rooms, skipped, irregular } = spaces(lines, w, h, u);
   const format =
     ext === "pdf"
       ? "PDF page 1. "
@@ -291,7 +328,8 @@ export async function recognize(file) {
     ? walls.length +
       " wall candidates, " +
       rooms.length +
-      " rectangular rooms. " +
+      " room zones. " +
+      (irregular ? irregular + " partial irregular zones. " : "") +
       (skipped ? skipped + " irregular areas skipped. " : "")
     : "No clear walls. Trace manually. ";
   return {

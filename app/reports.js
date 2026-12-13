@@ -1,3 +1,4 @@
+import { performanceStudy } from "./performance.js";
 // Browser-only exports. The current geometry is recomputed at export time.
 import { zipSync, strToU8 } from "fflate";
 import { jsPDF } from "jspdf";
@@ -220,6 +221,25 @@ function summarize(p, base) {
   }
   const sheets = {
     Summary: comparison,
+    Scenario: [
+      ["Per-run assumption or result", "Value"],
+      ...Object.entries(p.demands || {}),
+      ...performanceStudy(p, p.demands || {}),
+    ],
+    Coverage: [
+      ["Service plan", "Review"],
+      [
+        "Origin",
+        p.layout
+          ? "Inferred points, verify all connections"
+          : "Author supplied",
+      ],
+      ...(p.layout?.missing || []).map((s) => ["Unserved at generation", s]),
+      ...(p.layout?.skipped || []).map((s) => ["Retained system", s]),
+      ...p.routes
+        .filter((r) => r.auto)
+        .map((r) => [r.id + " " + r.system, "For " + r.room]),
+    ],
     Comparison: comparisonBySystem,
     Materials: items,
     Pipes: part(["water", "drain"]),
@@ -430,6 +450,14 @@ function pdf(p, snapshot, { rows, sheets, problems, before }) {
       " m. Coordinates in metres, Y up. Plan for review only.",
   );
   line(problems.length + " open issues", true);
+  if (p.layout) {
+    line(
+      "Service points and room uses are proposals. Check every connection and wall crossing.",
+    );
+    for (const issue of p.layout.missing)
+      line("Unserved at generation: " + issue);
+    for (const name of p.layout.skipped) line("Kept existing system: " + name);
+  }
   for (const q of problems)
     line(
       q.id +
@@ -527,6 +555,23 @@ function pdf(p, snapshot, { rows, sheets, problems, before }) {
         .map(([k, v]) => k + " " + fmt(v))
         .join(", ") || "No factors specified."),
   );
+  if (p.demands) {
+    start("Service scenarios");
+    line(
+      "Per-run inputs: " +
+        Object.entries(p.demands)
+          .map(([k, v]) => k + " " + v)
+          .join(", "),
+    );
+    line(
+      "Flow L/min, internal bore mm, dimensionless Darcy factor, W per electrical run and m3/h per duct. Equal demand. Straight-run water friction only. No network pressure balance or sizing.",
+    );
+    table(
+      sheets.Scenario.slice(0, 1).concat(performanceStudy(p, p.demands)),
+      [105, 72],
+      "Calculated values",
+    );
+  }
   return doc.output("arraybuffer");
 }
 function csv(data) {

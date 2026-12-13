@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         elif name.startswith('empty'): assert res['walls']==0
         elif name.startswith('plan'): assert (res['walls'],res['rooms'])==(5,2)
         else:
-            assert (res['walls'],res['rooms'])==(12,4)
+            assert (res['walls'],res['rooms'])==(12,5)
             first=res['first']
             assert abs((first['X']-first['x'])*13.0125/12-12)<.001
             assert abs(first['t']*13.0125/12-13/80)<.001

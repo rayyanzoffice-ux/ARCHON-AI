@@ -1,3 +1,4 @@
+import { facade } from "./preview.js";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { build } from "./scene.js";
@@ -61,6 +62,8 @@ function model(p, s, previous = false) {
       p.walls,
       p.color,
       p.floor,
+      p.style?.tones,
+      s.facade,
       s.furnished,
       s.section,
     ]);
@@ -70,7 +73,7 @@ function model(p, s, previous = false) {
       if (key !== planKey) {
         dispose(architecture);
         architecture = build({
-          ...p,
+          ...(s.facade ? facade(p) : p),
           furnished: s.furnished,
           section: s.section,
         });

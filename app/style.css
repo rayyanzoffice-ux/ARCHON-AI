@@ -521,3 +521,39 @@ dialog::backdrop {
     display: none;
   }
 }
+.roomreview {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: 16px;
+  margin: 14px 0;
+}
+.roomreview svg {
+  width: 100%;
+  max-height: 260px;
+}
+.roomreview > div:last-child {
+  max-height: 265px;
+  overflow: auto;
+}
+.ref {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  margin: 9px 0;
+}
+.ref img {
+  width: 43%;
+  height: 58px;
+  border-radius: 5px;
+  object-fit: cover;
+}
+.ref .dot {
+  margin: 7px 1px 0;
+  width: 10px;
+  height: 10px;
+}
+.slim button {
+  font-size: 12px;
+  padding: 8px;
+}

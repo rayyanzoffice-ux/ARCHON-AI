@@ -1,3 +1,5 @@
+import { performanceStudy } from "./performance.js";
+import { suggest, design, samplePhoto } from "./design.js";
 import * as V from "./view.js";
 import { demo } from "./demos.js";
 import { metrics, measure, clashes, options, topology } from "./engine.js";
@@ -274,6 +276,7 @@ function load(q, b = copy(q), i = -1, a = null, w = [35, 40, 20, 5]) {
   tool = "Select";
   clear();
   page = "Model";
+  ui.facade = false;
   ui.section = false;
   ui.furnished = true;
   ui.arch = true;
@@ -287,6 +290,7 @@ function load(q, b = copy(q), i = -1, a = null, w = [35, 40, 20, 5]) {
 function changePage(t) {
   $("#toast").hidden = true;
   page = t;
+  ui.facade = false;
   clear();
   sel = "";
   tool = "Select";
@@ -408,6 +412,206 @@ function plan(small = false) {
   }
   return svg + "</svg>";
 }
+function studioTools() {
+  return (
+    wide("generate", "Design all services", "Route", "primary") +
+    wide("photo", p.style ? "Change reference" : "Reference image", "Eye") +
+    (p.style
+      ? '<button class="ref" data-a="palette"><img alt="Design reference" src="' +
+        p.style.image +
+        '"><span>Finishes<br>' +
+        p.style.swatches.map((c) => dot(c)).join("") +
+        "</span></button>"
+      : "") +
+    wide(
+      "facade",
+      ui.facade && page === "Model" ? "Show interior" : "Exterior concept",
+      "House",
+    )
+  );
+}
+function roomDiagram(rooms) {
+  const old = p.rooms;
+  try {
+    p.rooms = rooms;
+    return plan(true);
+  } finally {
+    p.rooms = old;
+  }
+}
+function serviceDialog() {
+  if (p.unscaled) return scale();
+  if (!p.rooms.length)
+    return popup(
+      "Room boundaries needed",
+      "<p>No enclosed room zones were found. Use Room to draw opposite corners for each space first.</p>" +
+        wide("PlanGo", "Open plan", "Pencil", "primary"),
+    );
+  const rooms = suggest(p);
+  const preserve = p.routes
+    .filter((r) => !r.auto || r.locked || r.origin === "Manual")
+    .map((r) => r.system);
+  popup(
+    "Design all services",
+    "<p>Check room uses inferred from size and position. * marks an approximate zone inside an irregular space. Utility, bath and kitchen receive water and drainage. Power and air serve indoor rooms. Data serves living, dining, utility and bedrooms.</p>" +
+      '<div class="roomreview"><div>' +
+      roomDiagram(rooms) +
+      "</div><div>" +
+      rooms
+        .map(
+          (r, i) =>
+            "<label>" +
+            r.id +
+            (r.irregular ? "*" : "") +
+            " · " +
+            num(r.w * r.d) +
+            " m² " +
+            (r.origin === "Inferred" ? "· suggested" : "") +
+            select("use" + i, kinds, r.kind) +
+            "</label>",
+        )
+        .join("") +
+      "</div></div>" +
+      "<label>Estimated service entry and drain outlet side" +
+      select(
+        "side",
+        ["West", "East", "North", "South"],
+        p.layout?.side || "West",
+      ) +
+      "</label>" +
+      "<p>Room points and service heights are assumptions. Routing allows wall crossings except where you mark a barrier. Confirm all penetrations and structure.</p>" +
+      (preserve.length
+        ? "<p>Existing manual or locked systems stay unchanged. " +
+          esc([...new Set(preserve)].join(", ")) +
+          "</p>"
+        : "") +
+      "<p>Replaces unlocked generated runs and sets the direct layout as the Review baseline.</p>" +
+      wide("runDesign", "Generate layout", "Route", "primary"),
+  );
+  const thumb = $("#thumb");
+  thumb
+    .querySelectorAll("text")
+    .forEach((el, i) => (el.textContent = rooms[i].id));
+}
+async function generate() {
+  const next = copy(p);
+  next.rooms = suggest(p);
+  next.rooms.forEach((r, i) => {
+    if (val("use" + i) !== r.kind) r.origin = "Manual";
+    r.kind = val("use" + i);
+  });
+  const side = val("side");
+  popup(
+    "Routing services",
+    "<p>Checking geometry, clearances and drainage gradients…</p>",
+  );
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  if (!dialog.open) return;
+  let solution;
+  try {
+    solution = design(next, side, weights);
+  } catch (e) {
+    dialog.close();
+    throw e;
+  }
+  const { routes, baseline, meta } = solution;
+  next.routes = routes;
+  next.layout = meta;
+  commit("Generated service trees", () => {
+    p = next;
+    base = copy(baseline);
+  });
+  ui.arch = true;
+  ui.furnished = true;
+  ui.structure = true;
+  for (let k of systems) ui.layers[k] = true;
+  changePage("Systems");
+  V.reset(p);
+  summaryDialog();
+}
+function summaryDialog() {
+  let mta = p.layout;
+  popup(
+    "Service review",
+    systems
+      .map((k) => {
+        const runs = p.routes.filter((r) => r.system === k);
+        return stat(
+          dot(V.colors[k]) + names[k],
+          runs.length +
+            " runs · " +
+            m(runs.reduce((s, r) => s + measure(p, r).length, 0)),
+        );
+      })
+      .join("") +
+      box(
+        stat("Modeled issues", clashes(p).length) +
+          stat("Estimated PKR", money(metrics(p).cost)),
+      ) +
+      (mta?.missing.length
+        ? '<p class="danger">Unserved at generation · ' +
+          esc(mta.missing.join(", ")) +
+          "</p>"
+        : "") +
+      (mta?.skipped.length
+        ? "<p>Kept existing systems · " + esc(mta.skipped.join(", ")) + "</p>"
+        : "") +
+      '<p>Proposed points in metres, X / elevation / Z. Select any connection to edit its vertices.</p><div class="list">' +
+      p.routes
+        .filter((r) => r.auto)
+        .map((r) =>
+          stat(
+            esc(r.id) + " · " + esc(r.room) + " · " + names[r.system],
+            (r.system === "drain" ? r.pts[0] : r.pts.at(-1))
+              .map(num)
+              .join(" / "),
+          ),
+        )
+        .join("") +
+      "</div>" +
+      wide("close", "Inspect in 3D", "Box", "primary"),
+  );
+}
+let reference;
+function palette(ref) {
+  reference = ref;
+  popup(
+    "Reference finishes",
+    '<img style="width:100%;height:180px;object-fit:contain;background:#eeeae5;border-radius:9px" src="' +
+      ref.image +
+      '"><p>ARCHON samples colors from your image. Adjust the swatches to guide the 3D model. The plan controls geometry.</p>' +
+      grid(
+        ["Walls", "Floor", "Trim", "Furniture", "Textiles", "Roof"]
+          .map((t, i) =>
+            field(
+              "tone" + i,
+              t,
+              ref.tones?.[i] || ref.swatches[[4, 2, 0, 1, 3, 0][i]],
+              "color",
+            ),
+          )
+          .join(""),
+      ) +
+      "<p>The project includes a small reference image. Changes affect finishes only.</p>" +
+      wide("applyPhoto", "Apply finishes", "Check", "primary") +
+      wide("photo", "Choose another image", "Upload"),
+  );
+}
+function loadPhoto() {
+  let f = $("#file");
+  f.value = "";
+  f.accept = ".jpg,.jpeg,.webp,.png";
+  f.onchange = async () => {
+    try {
+      if (f.files.length) palette(await samplePhoto(f.files[0]));
+    } catch (e) {
+      dialog.close();
+      toast(e.message);
+    }
+  };
+  f.click();
+}
+
 function home() {
   return (
     split("<h2>Floor plan</h2>" + ib("import", "Upload", "Import drawing")) +
@@ -424,7 +628,8 @@ function home() {
         ) +
         stat(dot("#cc8733") + "Open issues", issues.length),
     ) +
-    wide("Plan", "Edit floor plan", "Pencil", "primary") +
+    studioTools() +
+    wide("Plan", "Edit floor plan", "Pencil") +
     wide("import", "Import drawing", "Upload") +
     "<hr>" +
     toggle("furnished", "Furniture", ui.furnished) +
@@ -444,12 +649,15 @@ function layers() {
     systems
       .map((k) => toggle(k, dot(V.colors[k]) + names[k], ui.layers[k]))
       .join("") +
+    wide("generate", "Auto design", "Route") +
+    wide("coverage", "Coverage", "Layers") +
+    wide("study", "Simulation", "SlidersHorizontal") +
     "<hr><h4>Connections</h4>" +
     p.routes
       .map((r) =>
         btn(
           "pick:" + r.id,
-          r.id + " · " + m(measure(p, r).length),
+          dot(V.colors[r.system]) + r.id + " · " + m(measure(p, r).length),
           "",
           "choice " + (sel === r.id ? "selected" : ""),
         ),
@@ -471,6 +679,11 @@ function inspection() {
       '<span class="spacer"></span>' +
       (focus ? ib("dismiss", "X", "Back to issues") : "") +
       "</h3>";
+  if (p.layout?.missing.length)
+    out +=
+      '<p class="danger">' +
+      p.layout.missing.length +
+      " unserved at generation. See Coverage.</p>";
   if (focus)
     out +=
       '<canvas width="420" height="271" id="mini"></canvas><h3>' +
@@ -631,6 +844,7 @@ function editor() {
       "Ruler",
       p.unscaled ? "primary" : "",
     ) +
+    wide("generate", "Design all services", "Route") +
     (p.image ? toggle("overlay", "Drawing overlay", ui.overlay) : "") +
     "<hr>" +
     grid(
@@ -709,7 +923,7 @@ function render() {
       ? ""
       : '<button class="pill" data-a="Plan">' +
         icon("Box") +
-        (M ? "3D model" : "Systems") +
+        (M ? (ui.facade ? "Exterior concept" : "3D model") : "Systems") +
         "</button>" +
         (S && focus && !preview
           ? btn("focus", focus.id, "", "pin").replace(
@@ -746,6 +960,7 @@ function render() {
       preview,
       base,
       before: clashes(base),
+      facade: M && ui.facade,
       systems: !M,
       compare: C,
       xray: C || (S && ui.xray),
@@ -863,7 +1078,10 @@ function scale() {
     "Calibrate drawing",
     "<p>Enter the entire sheet width, including margins. This rescales plan positions and thicknesses. Ceiling height and service elevations stay fixed. Use the Measure tool to find a known span.</p>" +
       field("width", "Full width (m)", p.w) +
-      wide("resize", "Confirm scale", "Ruler", "primary"),
+      wide("resize", "Confirm scale", "Ruler", "primary") +
+      (p.rooms.length
+        ? wide("resizeDesign", "Confirm & design all services", "Route")
+        : ""),
   );
 }
 function settings() {
@@ -1055,6 +1273,27 @@ function validate(q) {
   }
   if (q.image && !/^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(q.image))
     throw Error("Invalid image");
+  if (
+    q.style &&
+    (!/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(q.style.image) ||
+      ![q.style.tones, q.style.swatches].every(
+        (a) =>
+          Array.isArray(a) &&
+          a.length === 6 &&
+          a.every((c) => /^#[a-f0-9]{6}$/i.test(c)),
+      ))
+  )
+    throw Error("Invalid reference");
+  if (
+    q.layout &&
+    (!Array.isArray(q.layout.missing) || !Array.isArray(q.layout.skipped))
+  )
+    throw Error("Invalid layout");
+  if (
+    q.demands &&
+    Object.values(q.demands).some((n) => !Number.isFinite(n) || n <= 0)
+  )
+    throw Error("Invalid demands");
   if (q.log && !Array.isArray(q.log)) throw Error("Invalid history");
   clashes(q);
 }
@@ -1092,6 +1331,9 @@ function input(project) {
       let q = {
         ...demo(),
         ...r,
+        ...(p.style
+          ? { style: copy(p.style), color: p.color, floor: p.floor }
+          : {}),
         name: file.name.slice(0, 36),
         blocks: [],
         routes: [],
@@ -1228,6 +1470,30 @@ function resize(width) {
     V.reset(p);
   });
 }
+function simulate() {
+  const a = p.demands || {};
+  popup(
+    "Service simulation",
+    "<p>Enter scenario values for the services you want to test. Leave unknown inputs blank. The same inputs apply to each run.</p>" +
+      grid(
+        [
+          ["flow", "Water per run (L/min)"],
+          ["bore", "Internal bore (mm)"],
+          ["friction", "Darcy friction factor"],
+          ["watts", "Demand per electrical run (W)"],
+          ["airflow", "Air per duct (m³/h)"],
+        ]
+          .map(([k, t]) => field(k, t, a[k] ?? ""))
+          .join(""),
+      ) +
+      wide("solve", "Calculate", "Play", "primary") +
+      '<div class="list">' +
+      performanceStudy(p, a)
+        .map(([k, v]) => stat(esc(k), esc(v)))
+        .join("") +
+      "</div><small>Water loss uses Darcy–Weisbach and a density of 1,000 kg/m³. Straight runs only. Air assumes the specified circular radius. Electrical demand sums equal loads without diversity. No whole-system pressure balance, fitting losses or sizing checks.</small>",
+  );
+}
 function assistant(answer = "") {
   popup(
     "Offline assistant",
@@ -1252,6 +1518,10 @@ function assistant(answer = "") {
     let q = val("query").toLowerCase();
     history.push(q);
     dialog.close();
+    if (/generate|design all|route all/.test(q)) return action("generate");
+    if (/simulate|flow|pressure|demand/.test(q)) return action("study");
+    if (/reference|photo/.test(q)) return action("photo");
+    if (/coverage|missing connections/.test(q)) return action("coverage");
     if (/undo|restore/.test(q)) return action("undo");
     if (/report|export/.test(q)) return action("export");
     if (/cost|price/.test(q))
@@ -1365,6 +1635,67 @@ async function action(id) {
     case "scale":
       scale();
       break;
+    case "PlanGo":
+      dialog.close();
+      changePage("Plan");
+      tool = "Room";
+      render();
+      break;
+    case "resizeDesign":
+      resize(read("width", 1));
+      serviceDialog();
+      break;
+    case "generate":
+      serviceDialog();
+      break;
+    case "runDesign":
+      await generate();
+      break;
+    case "study":
+      simulate();
+      break;
+    case "solve": {
+      const a = {};
+      for (const key of ["flow", "bore", "friction", "watts", "airflow"])
+        if (val(key)) a[key] = read(key, 0.000001, 1e8);
+      commit("Scenario inputs", () => (p.demands = a));
+      simulate();
+      break;
+    }
+    case "coverage":
+      summaryDialog();
+      break;
+    case "photo":
+      loadPhoto();
+      break;
+    case "palette":
+      palette(p.style);
+      break;
+    case "applyPhoto": {
+      let tones = Array.from({ length: 6 }, (_, i) => val("tone" + i));
+      commit("Reference finishes", () => {
+        p.style = { ...reference, tones };
+        p.color = tones[0];
+        p.floor = tones[1];
+      });
+      break;
+    }
+    case "facade": {
+      if (!p.walls.length) return toast("Add walls first.");
+      ui.facade = !ui.facade;
+      ui.section = false;
+      ui.arch = true;
+      render();
+      if (ui.facade) {
+        let d = Math.max(p.w, p.d);
+        V.move([
+          [p.w / 2 - d * 0.52, p.h + 0.26 * d, p.d + d * 1.12],
+          [p.w / 2, p.h * 0.48, p.d * 0.55],
+        ]);
+        toast("Illustrative roof and openings · export PNG to save this view");
+      } else V.reset(p);
+      break;
+    }
     case "resize":
       resize(read("width", 1));
       break;
@@ -1556,6 +1887,7 @@ async function action(id) {
       render();
       break;
     case "section":
+      ui.facade = false;
       ui.section = !ui.section;
       render();
       break;

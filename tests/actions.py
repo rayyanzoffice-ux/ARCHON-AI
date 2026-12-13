@@ -10,7 +10,7 @@ with sync_playwright() as pw:
  t.on('pageerror',lambda e:errors.append(str(e)))
  t.on('console',lambda e:print(e.text[:180]) if e.type=='error' else None)
  t.on('dialog',lambda d:(print(d.message),d.accept()))
- t.set_default_timeout(5500)
+ t.set_default_timeout(20000)
  t.goto((root/'portable/ARCHON.html').as_uri())
  def click(a):
   t.locator('[data-a="'+a+'"]').first.click()

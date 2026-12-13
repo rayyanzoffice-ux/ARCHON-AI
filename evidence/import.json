@@ -1,8 +1,8 @@
 {
   "Study-12m.png": {
     "walls": 12,
-    "rooms": 4,
-    "notes": "12 wall candidates, 4 rectangular rooms. 1 irregular areas skipped. Verify full image width, openings and room uses.",
+    "rooms": 5,
+    "notes": "12 wall candidates, 5 room zones. 1 partial irregular zones. Verify full image width, openings and room uses.",
     "first": {
       "id": "W1",
       "kind": "wall",
@@ -17,7 +17,7 @@
   "plan.jpg": {
     "walls": 5,
     "rooms": 2,
-    "notes": "5 wall candidates, 2 rectangular rooms. Verify full image width, openings and room uses.",
+    "notes": "5 wall candidates, 2 room zones. Verify full image width, openings and room uses.",
     "first": {
       "id": "W1",
       "kind": "wall",
@@ -32,7 +32,7 @@
   "plan.svg": {
     "walls": 5,
     "rooms": 2,
-    "notes": "5 wall candidates, 2 rectangular rooms. Verify full image width, openings and room uses.",
+    "notes": "5 wall candidates, 2 room zones. Verify full image width, openings and room uses.",
     "first": {
       "id": "W1",
       "kind": "wall",
@@ -47,7 +47,7 @@
   "plan.dxf": {
     "walls": 5,
     "rooms": 2,
-    "notes": "DXF orthogonal strokes only. 0.15 m initial thickness. 5 wall candidates, 2 rectangular rooms. Verify full image width, openings and room uses.",
+    "notes": "DXF orthogonal strokes only. 0.15 m initial thickness. 5 wall candidates, 2 room zones. Verify full image width, openings and room uses.",
     "first": {
       "id": "W1",
       "kind": "wall",
@@ -62,7 +62,7 @@
   "plan.pdf": {
     "walls": 5,
     "rooms": 2,
-    "notes": "PDF page 1. 5 wall candidates, 2 rectangular rooms. Verify full image width, openings and room uses.",
+    "notes": "PDF page 1. 5 wall candidates, 2 room zones. Verify full image width, openings and room uses.",
     "first": {
       "id": "W1",
       "kind": "wall",
@@ -77,7 +77,7 @@
   "plan-blur.png": {
     "walls": 5,
     "rooms": 2,
-    "notes": "5 wall candidates, 2 rectangular rooms. Verify full image width, openings and room uses.",
+    "notes": "5 wall candidates, 2 room zones. Verify full image width, openings and room uses.",
     "first": {
       "id": "W1",
       "kind": "wall",

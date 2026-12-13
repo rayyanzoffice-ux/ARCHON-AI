@@ -1,10 +1,12 @@
+Version 0.2 adds partial irregular zones. See [generation notes](generation.md) for the updated sample.
+
 # Drawing import and review
 
 Use a cropped, upright residential floor plan on a light sheet. Dark, filled orthogonal wall strokes work best. Remove labels, dimensions, symbols and furniture where possible. Keep straight walls at least 6.5% of the shorter side of the sheet and their thickness around 0.3–7% of that side. File size is limited to 20 MiB. The normalized preview is stored as PNG, up to 1,400 pixels along the longer side. Keep the source file separately.
 
 ## Calibration
 
-The provisional 12 m spans the **entire drawing width**, including margins. For a known distance L in metres between points separated by S pixels, set full width to L × image width in pixels / S. In Study-12m.png the outside wall **centrelines** are 960 pixels apart on a 1,041 pixel sheet. Use 12 × 1,041 / 960 = **13.0125 m**. The drawing has 13-pixel strokes, about 163 mm at this scale. Check every detected wall and fit doors or glazing manually. Assign each rectangular room a use. The import marks all as utility until edited. Review structure separately. Inferred wall strokes are initially permeable to route planning.
+The provisional 12 m spans the **entire drawing width**, including margins. For a known distance L in metres between points separated by S pixels, set full width to L × image width in pixels / S. In Study-12m.png the outside wall **centrelines** are 960 pixels apart on a 1,041 pixel sheet. Use 12 × 1,041 / 960 = **13.0125 m**. The drawing has 13-pixel strokes, about 163 mm at this scale. Check every detected wall and fit doors or glazing manually. Assign each rectangular room a use. Zones initially have a utility label. Design all services suggests room uses from geometry. Review structure separately. Inferred wall strokes are initially permeable to route planning.
 
 ## Supported inputs
 

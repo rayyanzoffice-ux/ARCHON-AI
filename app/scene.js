@@ -113,9 +113,9 @@ export function build(p) {
     { w: W, d: D, h: H } = p;
   group.name = "Architecture";
   const milk = 0xfaf2e7,
-    oak = 0xc49869,
-    smoke = 0x272a2a,
-    beige = 0xd4bca4,
+    oak = p.style?.tones[3] || 0xc49869,
+    smoke = p.style?.tones[2] || 0x272a2a,
+    beige = p.style?.tones[4] || 0xd4bca4,
     brass = 0xb98f51,
     cream = 0xf4e7d5;
   function material(k) {
@@ -327,6 +327,25 @@ export function build(p) {
   shadow(W / 2, D / 2, W * 1.46, D * 1.48, -0.275);
   shadow(W / 2, D / 2, W * 1.13, D * 1.14, -0.271);
   flush();
+  if (p.roof) {
+    let { x, z, w, d } = p.roof;
+    id = "roof";
+    place(x + w / 2, 0, z + d / 2);
+    box(
+      0,
+      H + 0.1,
+      0,
+      w + 0.55,
+      0.2,
+      d + 0.55,
+      p.style?.tones[5] || 0x484844,
+      "stone",
+    );
+    box(0, H + 0.24, 0, w + 0.16, 0.09, d + 0.16, p.color);
+    for (let i = -w * 0.45; i < w * 0.45; i += 0.19)
+      box(i, H + 0.05, d / 2 + 0.33, 0.092, 0.095, 0.19, oak, "oak");
+    flush();
+  }
   // Project opaque walls onto the slab along the approximate daylight
   // vector. Clip to the slab footprint and soften the penumbra with taps.
   if (!p.section && !p.xray) {

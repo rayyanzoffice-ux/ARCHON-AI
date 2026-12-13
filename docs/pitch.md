@@ -12,7 +12,7 @@ Imagine a plumber arriving on site and finding a beam right where the water pipe
 
 *Set the full image width to 13.0125 m, including the margins. Show an editable wall.*
 
-I’ll include the blank border when setting the scale. ARCHON finds twelve wall runs and four rectangular rooms. See this irregular area? It skipped that one. I can check the result against the drawing and edit it here.
+I’ll include the blank border when setting the scale. ARCHON finds twelve wall runs and four rectangular rooms. See this irregular area? It found a partial zone there. I can check the result against the drawing and edit it here.
 
 ## 0:40–1:00 | Show the model
 

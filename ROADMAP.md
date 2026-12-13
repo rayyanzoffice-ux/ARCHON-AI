@@ -1,4 +1,4 @@
-# Release checklist · 0.1.0
+# Release checklist · 0.2.0
 
 Current phase is portable prototype verification. The 38-section brief describes a larger product. This release covers a focused desktop workflow. No overall completion percentage is assigned.
 
@@ -6,15 +6,15 @@ Current phase is portable prototype verification. The 38-section brief describes
 |---|---|---|
 | Research | Product comparison, competition uncertainty and AWS proposal in docs/research.md | Organizer confirmation, independent field interviews |
 | Input | 11 importer cases including valid and invalid inputs, offline Chromium | Scans with skew, annotation removal, OCR, doors, fixtures, IFC and classifiers |
-| 2D and 3D | Shared metre coordinates, editable geometry, furnishings by room preset, orbit, top, walk, short walls and X-ray. See evidence images | No photoreal guarantee, arbitrary cutting plane, multiple levels, reference-photo matching or 3D model import. Room zones are separate records. Wall changes do not resize room zones. Furniture can cross openings |
+| 2D and 3D | Shared metre coordinates, editable geometry, furnishings by room preset, orbit, top, walk, short walls and X-ray. See evidence images | Image-based finishes and conceptual facades only. No exact photo reconstruction, arbitrary cutting plane, multiple levels or 3D model import. Room zones are separate records. Wall changes do not resize room zones. Furniture can cross openings |
 | Manual editing | Two-click objects and initial routes, selected properties, coordinate lists, radius, barrier flag, service locks, measurement, undo and redo | No drag handles, group transforms, full split/merge, independent floor heights or snapping to every vertex |
-| Coordination | Five run types, issue witnesses, shared-vertex graph, grade checks, bounded alternatives, batch and individual correction. 22 named checks, three measured benchmarks | Sources and fixtures are path endpoints. Supply their positions manually. No distribution design from labels, automatic structural inference, pressure solver, load sizing, thermal analysis, Wi-Fi coverage or code certification |
+| Coordination | Five run types, issue witnesses, shared-vertex graph, grade checks, bounded alternatives, batch and individual correction. 22 named checks, three measured benchmarks | Sources and fixtures are path endpoints. Generation supplies proposed points. Confirm positions. Heuristic service trees and simplified per-run pressure, electrical and air scenarios are implemented. No OCR, structural inference, hydraulic network solver, thermal analysis, Wi-Fi coverage or certification |
 | What-if | Recalculation on edits, explicit review before changing routes, synchronized comparison, local rates, optional carbon factors | Single-threaded recalculation can pause on complex drawings. No global optimum, cutting optimizer, moving divider, automatic price feeds, CSV price import, verified city profiles or verified emission factors |
 | Confidence | Source overlay, scale flag, candidate counts, review note, manual edit origins and configurable assumptions | No learned probabilities, per-entity verification dashboard or complete provenance database |
 | Assistant | English command matching, geometry and cost lookup | No LLM, speech, gestures, Urdu or AWS connection |
 | Files | Project JSON, local recovery slot, baseline, change log and export modules. 12 report checks plus browser journey | No multi-project database or persistent undo tree. Browser file storage rules vary. No IFC export |
-| Packaging | Offline HTML, x64 PE launcher and batch file, source and tests. Linux Chromium offline run at four desktop sizes | Native Windows launch and Windows GPU performance unverified. No installer, signing, automatic repair or non-WebGL fallback. No separate stop script because no service runs |
-| Presentation | Three-minute screen recording, deck, pitch and judges' questions. Examples include unresolved and unchanged-cost outcomes | No external publication. Rehearse on the presentation laptop before use |
+| Packaging | Offline HTML, x64 PE launcher and batch file, source and tests. Linux Chromium offline run at four desktop sizes | Windows Chrome tested. Native launcher and sustained GPU performance unverified. No installer, signing, automatic repair or non-WebGL fallback. No separate stop script because no service runs |
+| Presentation | Three-minute screen recording, deck, pitch and judges' questions. Examples include unresolved and unchanged-cost outcomes | Rehearse on the presentation laptop before use |
 
 ## Evidence boundaries
 

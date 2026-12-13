@@ -4,9 +4,7 @@ Public information reviewed 13 December 2026, Pakistan time. Product capabilitie
 
 ## Eligibility and disclosure
 
-The [AWS Student Builder Group at NUTECH listing](https://www.meetup.com/aws-sbg-at-national-university-of-technology/events/317758378/) advertises AWS Campus HackDay for 15 December 2026, 11 am–2 pm PKT in the NUTECH library. It identifies five tracks, individual entry or pairs, hands-on building and evaluation, and eligibility restricted to NUTECH students. The listing alone does not establish the IEEE affiliation or that this is precisely the event intended. [MLH lists a similarly named event](https://mlh.link/hack-day-islamabad-x-nutech) on the same campus and date with a different venue, timing and Gemini focus. Do not transfer its rules to the AWS event.
-
-**Submission status remains unresolved.** Verify the exact track, allowed start time, permitted pre-existing artifacts, use of AI and third-party code, sponsor service requirements, judging weights, team registration, deadline, deliverable format, intellectual property terms and public repository policy with the organizers. This package was prepared in advance with AI coding assistance. Retain the package and timestamps privately as rehearsal material. If only on-site work is eligible, build a fresh permitted submission during the event and disclose any allowed reuse. Do not present this package as written on site. Do not use sponsor logos as evidence of endorsement.
+The AWS SBG NUTECH and IEEE Student Branch NUTECH participant rulebook v1.0 for 15 December 2026 requires a public GitHub repository, recognized open-source license, functional demonstration, README, attribution and meaningful team contributions. AWS, Kiro and AI are optional. The organizers specify a submission form. Confirm the allowed start time and treatment of advance AI assistance directly with the organizers. This prototype was prepared in advance with AI coding assistance. Explain the team's actual contributions and do not claim on-site authorship of advance work.
 
 ## Market comparison and product choices
 

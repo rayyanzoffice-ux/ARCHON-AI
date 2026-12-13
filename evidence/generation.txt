@@ -1,0 +1,74 @@
+confirm Offline studio · Concept only
+  /   0.00 m · PKR 0 sample
+Quantities
+Assistant []
+coverage Offline studio · Concept only
+  /   76.26 m · PKR 32,076 sample
+Quantities
+Assistant []
+Service review
+ Water
+2 runs · 6.43 m
+ Electrical
+5 runs · 22.20 m
+ Drainage
+2 runs · 6.43 m
+ Ventilation
+5 runs · 23.00 m
+ Networking
+3 runs · 18.19 m
+Modeled issues
+0
+Estimated PKR
+32,076
+
+Proposed points in metres, X / elevation / Z. Select any connection to edit its vertices.
+
+AUTO1 · KR1 · Drainage
+1.652 / 0.134 / 1.758
+AUTO2 · R2 · Drainage
+6.322 / 0.202 / 1.406
+AUTO3 · KR1 · Water
+1.652 / 1.17 / 1.758
+AUTO4 · R2 · Water
+6.322 / 1.17 / 1.406
+AUTO5 · KR1 · Ventilation
+3.006 / 2.76 / 2.26
+AUTO6 · R2 · Ventilation
+7.256 / 2.76 / 1.756
+AUTO7 · R3 · Ventilation
+10.756 / 2.76 / 3.006
+AUTO8 · R1 · Ventilation
+3.006 / 2.76 / 7.179
+AUTO9 · R5 · Ventilation
+10.756 / 2.76 / 8.006
+AUTO10 · KR1 · Electrical
+4.264 / 2.37 / 1.156
+AUTO11 · R1 · Electrical
+4.264 / 2.37 / 5.036
+AUTO12 · R2 · Electrical
+8.124 / 2.37 / 0.985
+AUTO13 · R3 · Electrical
+11.624 / 2.37 / 1.41
+AUTO14 · R5 · Electrical
+11.624 / 2.37 / 6.41
+AUTO15 · R1 · Networking
+4.361 / 1.98 / 8.737
+AUTO16 · R5 · Networking
+11.691 / 1.98 / 9.167
+AUTO17 · R3 · Networking
+11.691 / 1.98 / 4.167
+Inspect in 3D
+generated Offline studio · Concept only
+  /   76.26 m · PKR 32,076 sample
+Quantities
+Assistant []
+finish Offline studio · Concept only
+  /   76.26 m · PKR 32,076 sample
+Quantities
+Assistant []
+facade Offline studio · Concept only
+  /   76.26 m · PKR 32,076 sample
+Quantities
+Assistant []
+Offline import, auto design, reference finishes, geometry invariance and JSON recovery passed []

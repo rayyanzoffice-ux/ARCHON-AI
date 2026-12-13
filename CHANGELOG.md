@@ -1,3 +1,5 @@
+0.4.0 — Model > Plaza > Engineering review. Select switches to see associated lights. Compare core positions to test costs and route flags. Export Excel for six new study sheets. All values are conceptual.
+
 0.3.0 — Multi-floor coordination, per-level drawings, room and fixture overrides, endpoint editing, conductor schedules and plaza exports.
 
 0.2.0 — Service trees from floor plans, irregular zone proposals, photo palette, exterior preview, scenario calculations and coverage reports.

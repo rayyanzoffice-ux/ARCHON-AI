@@ -397,7 +397,8 @@ export function createPlazaView(canvas, onPick) {
         (!single || +r.floor === floor) &&
         (!view.system || view.system === "all" || r.system === view.system),
     );
-    const focused = selected && exposed.some((r) => r.id === selected);
+    const focused = selected && exposed.find((r) => r.id === selected);
+    const linked = new Set(focused?.links || []);
     const unique = new Set();
     for (const r of exposed) {
       const lift = (q) => {
@@ -407,10 +408,12 @@ export function createPlazaView(canvas, onPick) {
           : q[1] + storey * (step - H);
         return V(q[0], y, q[2]);
       };
-      const focus = r.id === selected;
+      const focus = r.id === selected || linked.has(r.id);
       const dim = focused && !focus;
       const color = focus
-        ? "#00664b"
+        ? linked.has(r.id)
+          ? "#8b44cf"
+          : "#00664b"
         : r.issue
           ? "#dd3741"
           : colors[r.system] || "#44596b";

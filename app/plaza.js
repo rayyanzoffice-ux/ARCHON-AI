@@ -1,3 +1,4 @@
+import { study } from "./study.js";
 import { lineDistance, boxDistance } from "./engine.js";
 export const names = {
   electrical: "Electrical",
@@ -764,5 +765,37 @@ export function buildPlaza(p, c) {
     };
     cost += quantity * c.rates[system];
   }
-  return { routes, totals, cost };
+  return { routes, totals, cost, study: study(routes, c, cost) };
+}
+
+// Compare complete rebuilds so changes in shared lengths and obstructions count.
+export function compareCores(p, c, current) {
+  const candidates = [];
+  const add = (shaftX, shaftZ, result) => {
+    if (
+      candidates.some(
+        (x) =>
+          Math.hypot(x.config.shaftX - shaftX, x.config.shaftZ - shaftZ) < 0.01,
+      )
+    )
+      return;
+    const config = { ...c, shaftX, shaftZ };
+    const model = result || buildPlaza(p, config);
+    candidates.push({
+      config,
+      flags: model.routes.filter((x) => x.issue).length,
+      budget: model.study.budget,
+      wire: model.totals.electrical.quantity,
+    });
+  };
+  add(c.shaftX, c.shaftZ, current);
+  for (const [x, z] of [
+    [0.5, 0.5],
+    [0.45, 0.5],
+    [0.55, 0.5],
+    [0.5, 0.45],
+    [0.5, 0.55],
+  ])
+    add(x * p.w, z * p.d);
+  return candidates.sort((a, b) => a.flags - b.flags || a.budget - b.budget);
 }

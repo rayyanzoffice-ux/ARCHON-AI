@@ -1,3 +1,4 @@
+import { inputs } from "./study.js";
 import { names } from "./plaza.js";
 import { zipSync, strToU8 } from "fflate";
 import { jsPDF } from "jspdf";
@@ -259,6 +260,58 @@ function schedule(p, c, r) {
     ],
     Quantities: bill,
     Levels: levels,
+    Scenario: [
+      ["Illustrative input", "Value"],
+      ...Object.entries(inputs).map(([k, [label]]) => [label, r.study.a[k]]),
+      ["Materials incl. allowance PKR", r.study.budget],
+      [
+        "Power",
+        "Unity power factor. Copper at 0.0175 ohm mm²/m. All load at furthest point. No ampacity, feeder drop or protection checks.",
+      ],
+      ["Supply", "One flowing outlet. Fixed Darcy factor, no minor losses."],
+      [
+        "Drain",
+        "Equivalent full flow area only. Excludes stack demand and partial flow.",
+      ],
+    ],
+    Panels: [
+      ["Floor panel", "Branches", "Connected W"],
+      ...r.study.panels.map((x) => [x.id, x.count, x.w]),
+    ],
+    Branches: [
+      ["Circuit", "Panel", "W", "A", "Longest m", "Drop only mm²", "Points"],
+      ...r.study.circuits.map((x) => [
+        x.id,
+        x.panel,
+        x.w,
+        x.amps,
+        x.longest,
+        x.area,
+        x.items.length,
+      ]),
+    ],
+    Controls: [["Switch ID", "Light ID"], ...r.study.controls],
+    Pressure: [
+      ["Outlet", "Rise m", "Speed m/s", "Friction kPa", "Residual kPa"],
+      ...r.study.water.map(({ id, hydro: h }) => [
+        id,
+        h.rise,
+        h.speed,
+        h.loss,
+        h.residual,
+      ]),
+    ],
+    Gravity: [
+      ["Route", "Run m", "Total fall m", "Minimum m/m", "L/s", "Flow only mm"],
+      ...r.study.drains.map(({ id, gravity: g }) => [
+        id,
+        g.horizontal,
+        g.fall,
+        g.minSlope ?? "Vertical",
+        g.flow,
+        g.diameter,
+      ]),
+    ],
     Conductors: cores,
     Endpoints: [header, ...routeRows],
     Review: [header, ...routeRows.filter((_, i) => rows[i].issue)],

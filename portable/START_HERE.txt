@@ -1,3 +1,5 @@
+0.4.0 — Model > Plaza > Engineering review. Select switches to see associated lights. Compare core positions to test costs and route flags. Export Excel for six new study sheets. All values are conceptual.
+
 NEW IN 0.3 · Open ARCHON.html and choose Plaza · multi-floor in Model. For the included Plaza-Shops.png use Import drawing, 40 m sheet width and Confirm & open plaza. Use Level drawings to add Plaza-Offices.png. Review room uses and counts. Export Excel to see each conductor. Concept only. Verify with an engineer before use.
 
 NEW IN 0.2 · Import Study-12m.png, enter 13.0125 and select Confirm & design all services. Review room types and generate. Model > Reference image applies sampled colors. Exterior concept > Export > PNG saves a view.

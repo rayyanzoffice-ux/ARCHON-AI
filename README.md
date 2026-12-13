@@ -3,7 +3,9 @@
 
 Offline residential and multi-floor service planning prototype. Download the portable ZIP from **Releases**, extract it and open portable/ARCHON.html (or ARCHON.html for a flat archive) in current Chrome or Edge with WebGL 2. The unsigned Windows x64 wrapper and batch launcher use the same file. No cloud account or server is required.
 
-## Plaza planning in 0.3
+## Plaza planning in 0.4
+
+Choose **Engineering review** for load groups, switch links, water pressure scenarios and gravity checks. Use **Compare core positions** to rank shaft locations. Export Excel for the detailed calculations. These conceptual estimates require professional review.
 
 Open **Plaza · multi-floor** in Model or import a scaled drawing with **Confirm & open plaza**. The four-floor example generates 1,784 conceptual paths. Review fixture assumptions before measuring. See the [plaza guide](docs/plaza.md) for level drawings, conductor schedules and engineering limits.
 

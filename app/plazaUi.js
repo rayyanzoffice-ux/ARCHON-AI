@@ -1,6 +1,8 @@
+import { inputs, gaps } from "./study.js";
 import { recognize } from "./import.js";
 import {
   buildPlaza,
+  compareCores,
   defaults,
   zone,
   names,
@@ -198,6 +200,37 @@ export function plazaUI(current) {
           "</small>" +
           row("Circuit", esc(sel.circuit)) +
           row("Path", fmt(sel.length) + " m") +
+          (sel.type
+            ? row("Branch current", fmt(sel.amps) + " A") +
+              row("Drop-only area", sel.area.toFixed(3) + " mm²")
+            : "") +
+          (sel.links?.length
+            ? "<details open><summary>Linked controls · " +
+              sel.links.length +
+              "</summary>" +
+              sel.links
+                .map((id) =>
+                  button(
+                    "trace/" + r.routes.findIndex((x) => x.id === id),
+                    esc(id),
+                    "wide",
+                  ),
+                )
+                .join("") +
+              "</details>"
+            : "") +
+          (sel.hydro
+            ? row("Residual", fmt(sel.hydro.residual) + " kPa") +
+              row("Speed", sel.hydro.speed.toFixed(2) + " m/s")
+            : "") +
+          (sel.gravity
+            ? row(
+                "Minimum fall",
+                sel.gravity.minSlope === null
+                  ? "Vertical"
+                  : (100 * sel.gravity.minSlope).toFixed(2) + "%",
+              ) + row("Flow-only bore", fmt(sel.gravity.diameter) + " mm")
+            : "") +
           (sel.system === "electrical"
             ? row("Wire", fmt(sel.length * c.conductors) + " m")
             : "") +
@@ -252,6 +285,8 @@ export function plazaUI(current) {
       (source === "map"
         ? "<small>Plate includes drawing margins. Check proposed wet rooms and service points.</small>"
         : "") +
+      button("study", "Engineering review", "wide") +
+      button("compare", "Compare core positions", "wide") +
       button("setup", "Building & rates", "wide") +
       button("zones", "Rooms & fixtures", "wide primary") +
       button("plate", "Level drawings", "wide") +
@@ -305,6 +340,120 @@ export function plazaUI(current) {
         " m data   ·   PKR " +
         fmt(r.cost) +
         " sample materials   ·   Includes flagged paths",
+    );
+  }
+  let options = [];
+  function compare() {
+    options = compareCores(p, c, r);
+    show(
+      "Compare core positions",
+      "<p>All levels · Sorted by fewest flagged routes, then estimated materials including allowance. Review available shaft space before applying. Undo restores the previous layout.</p>" +
+        options
+          .map(({ config, flags, budget, wire }, i) => {
+            const current =
+              config.shaftX === c.shaftX && config.shaftZ === c.shaftZ;
+            const saving = r.study.budget - budget;
+            return (
+              "<hr>" +
+              row(
+                (current ? "Current" : "Option " + (i + 1)) +
+                  " · X " +
+                  fmt(config.shaftX) +
+                  " / Z " +
+                  fmt(config.shaftZ),
+                flags + " flagged",
+              ) +
+              row(fmt(wire) + " m conductor", "PKR " + fmt(budget)) +
+              (current
+                ? ""
+                : button(
+                    "core/" + i,
+                    "Apply · PKR " +
+                      fmt(Math.abs(saving)) +
+                      (saving >= 0 ? " less" : " more"),
+                    "wide",
+                  ))
+            );
+          })
+          .join(""),
+    );
+  }
+  function engineering() {
+    const { a, panels, circuits, controls, water, drains, watts, budget } =
+      r.study;
+    const weakest = water.reduce(
+      (b, x) => (!b || x.hydro.residual < b.hydro.residual ? x : b),
+      null,
+    );
+    const flags = r.routes.filter((x) => x.issue);
+    const floor = Math.max(0, view.floor),
+      plate = c.plates?.[floor] || p,
+      openings = gaps(plate);
+    show(
+      "Engineering review",
+      "<p>All levels · Concept estimates. Select a switch or light in the schedule to trace its linked points in purple.</p>" +
+        row("Branch circuits", circuits.length) +
+        row("Controlled lights", controls.length) +
+        row("Connected load", fmt(watts / 1000) + " kW") +
+        row("Materials with allowance", "PKR " + fmt(budget)) +
+        (weakest
+          ? row(
+              "Lowest outlet pressure",
+              fmt(weakest.hydro.residual) + " kPa",
+            ) +
+            button(
+              "trace/" + r.routes.indexOf(weakest),
+              "Inspect " + esc(weakest.id),
+              "wide",
+            )
+          : "") +
+        row("Drainage routes", drains.length) +
+        "<details><summary>Floor panels</summary>" +
+        panels
+          .map((x) =>
+            row(esc(x.id), x.count + " branches · " + fmt(x.w / 1000) + " kW"),
+          )
+          .join("") +
+        "</details>" +
+        "<details><summary>" +
+        flags.length +
+        " paths need review</summary>" +
+        flags
+          .slice(0, 20)
+          .map((x) =>
+            button(
+              "trace/" + r.routes.indexOf(x),
+              esc(x.id + " · " + x.issue),
+              "wide",
+            ),
+          )
+          .join("") +
+        "<small>See Excel for the full list.</small></details>" +
+        "<details><summary>Level " +
+        (floor + 1) +
+        " · " +
+        openings.length +
+        " possible wall openings</summary><p>Aligned wall gaps only. Check doors and windows against the drawing.</p>" +
+        openings
+          .map((o) =>
+            row("X " + fmt(o.x) + " · Z " + fmt(o.z), fmt(o.width) + " m"),
+          )
+          .join("") +
+        "</details>" +
+        '<hr><h3>Scenario inputs</h3><div class="grid">' +
+        Object.entries(inputs)
+          .map(([k, [label, d, min, max]]) =>
+            field("in" + k, label, a[k], min, max),
+          )
+          .join("") +
+        "</div><p>Single-phase resistive loads. Copper area uses voltage drop only. Water uses one outlet at a time. Drain diameter assumes full area at the stated velocity. Excludes simultaneous demand, fittings, protection and code checks. See Excel for details.</p>",
+      () =>
+        apply({
+          ...c,
+          study: Object.fromEntries(
+            Object.keys(inputs).map((k) => [k, num("in" + k)]),
+          ),
+        }),
     );
   }
   function settings() {
@@ -624,6 +773,19 @@ export function plazaUI(current) {
         if (a.plates) delete a.plates[num("level")];
         apply(a);
       }
+      if (act === "compare") compare();
+      if (act === "core") apply(options[Number(k)].config);
+      if (act === "study") engineering();
+      if (act === "trace") {
+        modal.close();
+        const target = r.routes[Number(k)];
+        view.system = target.system;
+        view.floor = target.floor;
+        view.selected = target.id;
+        search = "";
+        problems = false;
+        render();
+      }
       if (act === "setup") settings();
       if (act === "save") save();
       if (act === "load") {
@@ -692,7 +854,7 @@ export function plazaUI(current) {
       if (act === "notes")
         show(
           "Design assumptions",
-          "<p>A base plate repeats unless replaced by a level drawing. All devices are proposed from area, perimeter and use. Confirm counts and positions. Each electrical endpoint has a conceptual radial run to the floor panel. L, N and PE are listed separately. Circuits are groups for review, without sizing or switch logic. Water and drains use shared risers. A sloped branch may need a raised trap. The fire layer shows illustrative sprinkler paths only.</p><p>Cross-service clearances, structural boxes and walls marked solid are screened. Ordinary wall and slab crossings require review. Same-system conflicts, code compliance and service capacity are outside these checks. Prices are sample PKR rates.</p><p>Save plaza JSON before closing. The workspace uses the room geometry from Model and has its own service plan.</p>",
+          "<p>A base plate repeats unless replaced by a level drawing. All devices are proposed from area, perimeter and use. Confirm counts and positions. Each electrical endpoint has a conceptual radial run to the floor panel. L, N and PE are listed separately. Switch associations are logical. Branch area estimates cover voltage drop only. Water and drains use shared risers. A sloped branch may need a raised trap. The fire layer shows illustrative sprinkler paths only.</p><p>Cross-service clearances, structural boxes and walls marked solid are screened. Ordinary wall and slab crossings require review. Same-system conflicts, code compliance and service capacity are outside these checks. Prices are sample PKR rates.</p><p>Save plaza JSON before closing. The workspace uses the room geometry from Model and has its own service plan.</p>",
         );
       if (act === "export")
         show(

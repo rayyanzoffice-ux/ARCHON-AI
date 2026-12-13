@@ -1,7 +1,13 @@
 # ARCHON AI
 **Design Smarter. Detect Earlier. Build Better.**
 
-Offline, single-storey residential design prototype. Download the portable ZIP from **Releases**, extract it and open portable/ARCHON.html (or ARCHON.html for a flat archive) in current Chrome or Edge with WebGL 2. The unsigned Windows x64 wrapper and batch launcher use the same file. No cloud account or server is required.
+Offline residential and multi-floor service planning prototype. Download the portable ZIP from **Releases**, extract it and open portable/ARCHON.html (or ARCHON.html for a flat archive) in current Chrome or Edge with WebGL 2. The unsigned Windows x64 wrapper and batch launcher use the same file. No cloud account or server is required.
+
+## Plaza planning in 0.3
+
+Open **Plaza · multi-floor** in Model or import a scaled drawing with **Confirm & open plaza**. The four-floor example generates 1,784 conceptual paths. Review fixture assumptions before measuring. See the [plaza guide](docs/plaza.md) for level drawings, conductor schedules and engineering limits.
+
+![Market Square](evidence/plaza.jpg)
 
 ![Automatic routing](evidence/generated.jpg)
 

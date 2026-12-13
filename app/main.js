@@ -1,3 +1,5 @@
+import { plazaUI } from "./plazaUi.js";
+let launchPlaza;
 import { performanceStudy } from "./performance.js";
 import { suggest, design, samplePhoto } from "./design.js";
 import * as V from "./view.js";
@@ -414,7 +416,8 @@ function plan(small = false) {
 }
 function studioTools() {
   return (
-    wide("generate", "Design all services", "Route", "primary") +
+    wide("plaza", "Plaza · multi-floor", "Layers", "primary") +
+    wide("generate", "Design all services", "Route") +
     wide("photo", p.style ? "Change reference" : "Reference image", "Eye") +
     (p.style
       ? '<button class="ref" data-a="palette"><img alt="Design reference" src="' +
@@ -844,6 +847,7 @@ function editor() {
       "Ruler",
       p.unscaled ? "primary" : "",
     ) +
+    wide("plazaMap", "Plaza from this plan", "Layers", "primary") +
     wide("generate", "Design all services", "Route") +
     (p.image ? toggle("overlay", "Drawing overlay", ui.overlay) : "") +
     "<hr>" +
@@ -1080,7 +1084,8 @@ function scale() {
       field("width", "Full width (m)", p.w) +
       wide("resize", "Confirm scale", "Ruler", "primary") +
       (p.rooms.length
-        ? wide("resizeDesign", "Confirm & design all services", "Route")
+        ? wide("resizeDesign", "Confirm & design all services", "Route") +
+          wide("resizePlaza", "Confirm & open plaza", "Layers")
         : ""),
   );
 }
@@ -1640,6 +1645,16 @@ async function action(id) {
       changePage("Plan");
       tool = "Room";
       render();
+      break;
+    case "plaza":
+    case "plazaMap":
+    case "resizePlaza":
+      if (a === "resizePlaza") resize(read("width", 1));
+      if (a !== "plaza" && p.unscaled) return scale();
+      if (a !== "plaza" && !p.rooms.length)
+        return toast("Add room zones first");
+      launchPlaza ??= plazaUI(() => p);
+      launchPlaza(a === "plaza" && !p.image ? "demo" : "map");
       break;
     case "resizeDesign":
       resize(read("width", 1));

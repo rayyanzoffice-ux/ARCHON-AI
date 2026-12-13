@@ -1,3 +1,7 @@
+# 0.3.0 update
+
+[Plaza workflow and verification](docs/plaza.md) covers multi-floor routing and reporting. Remaining work includes reliable symbol recognition, engineered circuit grouping and hydraulics, verified pricing and photorealistic reconstruction. The checklist below records the previous release.
+
 # Release checklist · 0.2.0
 
 Current phase is portable prototype verification. The 38-section brief describes a larger product. This release covers a focused desktop workflow. No overall completion percentage is assigned.

@@ -8,7 +8,7 @@
     "three": "^0.180.0"
   },
   "name": "archon-offline",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "private": true,
   "license": "MIT",

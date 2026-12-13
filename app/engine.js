@@ -611,3 +611,4 @@ export function options(p, routeID, weights = [25, 25, 25, 25]) {
   }
   return out;
 }
+export { lineDistance, boxDistance };

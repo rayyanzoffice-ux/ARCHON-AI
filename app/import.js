@@ -1,3 +1,4 @@
+import { classifyGap } from "./survey.js";
 import { bridge, identify } from "./readMarks.js";
 import { firstPage } from "./reader/pdf.js";
 
@@ -322,7 +323,10 @@ export async function recognize(file, pageNo = 1) {
     Z: round(Z * u),
     t: ext === "dxf" ? 0.15 : round(t * u),
   }));
-  const openings = bridge(lines, w, h);
+  const openings = bridge(lines, w, h).map((o) => ({
+    ...o,
+    ...classifyGap(o, ink, w, h),
+  }));
   const { rooms, skipped, irregular } = spaces(
     [...lines, ...openings.map((x) => x.line)],
     w,
@@ -332,6 +336,7 @@ export async function recognize(file, pageNo = 1) {
   for (const {
     line: [x, z, X, Z, t],
     kind,
+    basis,
   } of openings)
     walls.push({
       id: "W" + (walls.length + 1),
@@ -343,6 +348,7 @@ export async function recognize(file, pageNo = 1) {
       t: t * u,
       solid: false,
       opening: true,
+      basis,
     });
   const features = await identify(c, ink, lines, rooms, u);
   const format =

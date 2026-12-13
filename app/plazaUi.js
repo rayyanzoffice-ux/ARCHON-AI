@@ -273,8 +273,14 @@ export function plazaUI(current) {
                 .join("") +
               "</details>"
             : "") +
+          (sel.power
+            ? row("Feeder drop", sel.power.feed.toFixed(3) + " V") +
+              row("Branch drop", sel.power.branch.toFixed(3) + " V") +
+              row("Total drop", sel.power.pct.toFixed(3) + "%") +
+              "<small>2 × 0.0175 × length × current / area, summed for feeder and longest branch. Unity power factor.</small>"
+            : "") +
           (sel.hydro
-            ? row("Residual", fmt(sel.hydro.residual) + " kPa") +
+            ? row("One outlet", fmt(sel.hydro.residual) + " kPa") +
               row("Speed", sel.hydro.speed.toFixed(2) + " m/s")
             : "") +
           (sel.gravity
@@ -285,6 +291,38 @@ export function plazaUI(current) {
                   : (100 * sel.gravity.minSlope).toFixed(2) + "%",
               ) + row("Flow-only bore", fmt(sel.gravity.diameter) + " mm")
             : "") +
+          (sel.demand
+            ? "<h4>All outlets operating</h4>" +
+              (sel.demand.conflict
+                ? ""
+                : row("Peak segment", sel.demand.flow.toFixed(3) + " L/s") +
+                  (sel.hydro
+                    ? row("Friction", sel.demand.loss.toFixed(2) + " kPa") +
+                      row("Residual", sel.demand.residual.toFixed(2) + " kPa") +
+                      "<small>Inlet − 9.81 × rise − sum of segment friction. Fixed Darcy factor.</small>"
+                    : row(
+                        "Full-area speed",
+                        sel.demand.speed.toFixed(2) + " m/s",
+                      ) +
+                      row(
+                        "Target horizontal fall",
+                        (1000 * sel.demand.targetFall).toFixed(1) + " mm",
+                      ) +
+                      "<small>Full-area comparison only. No partial-flow or stack sizing.</small>")) +
+              "<details><summary>Segment loads · " +
+              sel.demand.parts.length +
+              "</summary>" +
+              sel.demand.parts
+                .map((x) =>
+                  row(
+                    x.id + " · " + x.length.toFixed(2) + " m",
+                    x.flow.toFixed(3) + " L/s",
+                  ),
+                )
+                .join("") +
+              "</details>"
+            : "") +
+          (sel.stress ? '<p class="danger">' + esc(sel.stress) + "</p>" : "") +
           (sel.system === "electrical"
             ? row("Wire", fmt(sel.length * c.conductors) + " m")
             : "") +
@@ -662,10 +700,7 @@ export function plazaUI(current) {
         row("Connected load", fmt(watts / 1000) + " kW") +
         row("Materials with allowance", "PKR " + fmt(budget)) +
         (weakest
-          ? row(
-              "Lowest outlet pressure",
-              fmt(weakest.hydro.residual) + " kPa",
-            ) +
+          ? row("Lowest · one outlet", fmt(weakest.hydro.residual) + " kPa") +
             button(
               "trace/" + r.routes.indexOf(weakest),
               "Inspect " + esc(weakest.id),
@@ -705,13 +740,27 @@ export function plazaUI(current) {
           )
           .join("") +
         "</details>" +
+        "<details open><summary>Full demand · " +
+        r.study.stress.length +
+        " paths to check</summary><p>Every modeled outlet runs at its entered rate. These checks are separate from drawing flags.</p>" +
+        r.study.stress
+          .slice(0, 12)
+          .map((x) =>
+            button(
+              "trace/" + r.routes.indexOf(x),
+              esc(x.id + " · " + x.stress),
+              "wide",
+            ),
+          )
+          .join("") +
+        "</details>" +
         '<hr><h3>Scenario inputs</h3><div class="grid">' +
         Object.entries(inputs)
           .map(([k, [label, d, min, max]]) =>
             field("in" + k, label, a[k], min, max),
           )
           .join("") +
-        "</div><p>Single-phase resistive loads. Copper area uses voltage drop only. Water uses one outlet at a time. Drain diameter assumes full area at the stated velocity. Excludes simultaneous demand, fittings, protection and code checks. See Excel for details.</p>",
+        "</div><p>Single-phase resistive loads. Copper area uses voltage drop only. Compare one outlet with all outlets on fixed paths. Shared flows add on matching segments. Pipe bores are uniform per category. Excludes fittings, pressure balancing, partial flow, protection and code checks. See Excel for details.</p>",
       () =>
         apply({
           ...c,

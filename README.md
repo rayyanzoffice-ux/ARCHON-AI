@@ -3,6 +3,10 @@
 
 Offline residential and multi-floor service planning prototype. Download the portable ZIP from **Releases**, extract it and open portable/ARCHON.html (or ARCHON.html for a flat archive) in current Chrome or Edge with WebGL 2. The unsigned Windows x64 wrapper and batch launcher use the same file. No cloud account or server is required.
 
+## Version 3.0 beta 1
+
+[Drawing calibration and full-demand checks](docs/beta.md) · Test with Arcade.pdf. Verify a known span, then review feeder and branch drop, shared-pipe demand and horizontal fall. The stable 2.0 release remains available.
+
 ## Version 2.0 · Drawing-led coordination
 
 Choose **Arcade · marked points** for the four-floor example. Click a terminal to see its source, destination, route reason, elevation profile and material share. Move a port or place a fixture to preview the impact. See [the coordination guide](docs/coordination.md).

@@ -288,9 +288,12 @@ function schedule(p, c, r) {
       ["Materials incl. allowance PKR", r.study.budget],
       [
         "Power",
-        "Unity power factor. Copper at 0.0175 ohm mm²/m. All load at furthest point. No ampacity, feeder drop or protection checks.",
+        "Unity power factor. Copper at 0.0175 ohm mm²/m. All load at furthest point. Combined drop includes feeder. No ampacity or protection checks.",
       ],
-      ["Supply", "One flowing outlet. Fixed Darcy factor, no minor losses."],
+      [
+        "Supply",
+        "Pressure = single outlet. FullDemand = all outlets on fixed paths. Fixed Darcy factor, no minor losses.",
+      ],
       [
         "Drain",
         "Equivalent full flow area only. Excludes stack demand and partial flow.",
@@ -335,6 +338,37 @@ function schedule(p, c, r) {
       ]),
     ],
     Conductors: cores,
+    FullDemand: [
+      [
+        "Route",
+        "Peak L/s",
+        "Peak speed m/s",
+        "Friction kPa",
+        "Residual kPa",
+        "Target horizontal fall m",
+        "Feeder V drop",
+        "Branch V drop",
+        "Total drop %",
+        "Review",
+      ],
+      ...r.routes
+        .filter((x) => x.demand || x.power)
+        .map((x) => {
+          const d = x.demand?.conflict ? null : x.demand;
+          return [
+            x.id,
+            d?.flow ?? "",
+            d?.speed ?? "",
+            x.hydro && d ? d.loss : "",
+            d?.residual ?? "",
+            d?.targetFall ?? "",
+            x.power?.feed ?? "",
+            x.power?.branch ?? "",
+            x.power?.pct ?? "",
+            x.stress,
+          ];
+        }),
+    ],
     Segments: [
       [
         "ID",
@@ -351,6 +385,9 @@ function schedule(p, c, r) {
         "End degree",
         "Example path",
         "Opposing uses",
+        "All outlets L/s",
+        "Speed m/s",
+        "Water loss kPa",
       ],
       ...r.network.edges.map((e) => [
         e.id,
@@ -363,6 +400,9 @@ function schedule(p, c, r) {
         e.b.adj.size,
         e.owner,
         e.opposed ? "Yes" : "No",
+        e.load?.flow ?? "",
+        e.load?.speed ?? "",
+        ["hot", "water"].includes(e.system) ? e.load.loss : "",
       ]),
     ],
     Ports: [

@@ -1,3 +1,4 @@
+import { calibratedWidth } from "./survey.js";
 import { mountInputs } from "./controls.js";
 import { devices, attach, within } from "./readMarks.js";
 import { plazaUI } from "./plazaUi.js";
@@ -1102,7 +1103,7 @@ function scale() {
   let markers = copy(p.marks || []);
   const types = [...devices, "Column", "Ignore"];
   const review = fresh
-    ? '<div class="readgrid"><div><div id="sheet"></div><label>Click drawing to add a point' +
+    ? '<div class="readgrid"><div><div id="sheet"></div><div class="measure"><label>Known span (m)<input type="number" min="0" step="any" id="spanM" placeholder="e.g. 4.5"></label><button type="button" id="pickSpan">Pick two points</button></div><small id="spanNote">Optional · measure a known dimension across the drawing.</small><div id="widthCheck" hidden><strong id="scaleAlert"></strong> <button type="button" id="restoreScale">Use detected width</button></div><label>Click drawing to add a point' +
       select("addType", ["Inspect", ...devices, "Column"], "Inspect") +
       '</label><small id="feedback">Select a numbered point to reposition it. Click again to place.</small></div><div class="findings">' +
       "<h4>Room labels · " +
@@ -1113,6 +1114,10 @@ function scale() {
           (r, i) =>
             "<label>" +
             r.id +
+            '<small id="size' +
+            i +
+            '"></small>' +
+            (r.irregular ? " · partial" : "") +
             " · " +
             esc(r.origin || "Check use") +
             select("class" + i, kinds, r.kind) +
@@ -1127,7 +1132,11 @@ function scale() {
           (o, i) =>
             "<label>" +
             o.id +
-            " · geometry estimate" +
+            " · " +
+            esc(o.basis || "Geometry estimate") +
+            '<small id="spanGap' +
+            i +
+            '"></small>' +
             select("gap" + i, ["door", "window", "wall", "Open"], o.kind) +
             "</label>",
         )
@@ -1170,7 +1179,74 @@ function scale() {
   if (!fresh) return;
   if ($("#sheetPage"))
     $("#sheetPage").onchange = () => lastDrawing(Number(val("sheetPage")));
-  let moving = -1;
+  let moving = -1,
+    measuring = false,
+    points = [];
+  const dimensions = () => {
+    const ratio = Number(val("width")) / p.w;
+    p.rooms.forEach(
+      (r, i) =>
+        ($("#size" + i).textContent =
+          " · " +
+          (r.w * ratio).toFixed(2) +
+          " × " +
+          (r.d * ratio).toFixed(2) +
+          " m"),
+    );
+    openings.forEach(
+      (o, i) =>
+        ($("#spanGap" + i).textContent =
+          " · " +
+          (Math.hypot(o.X - o.x, o.Z - o.z) * ratio).toFixed(2) +
+          " m centre span"),
+    );
+  };
+  const checkScale = () => {
+    const delta = Math.abs(Number(val("width")) / p.widthHint - 1);
+    $("#widthCheck").hidden = !(p.widthHint > 0 && delta > 0.01);
+    if (!$("#widthCheck").hidden)
+      $("#scaleAlert").textContent =
+        "Check scale · " +
+        (100 * delta).toFixed(1) +
+        "% difference from detected " +
+        p.widthHint +
+        " m.";
+  };
+  $("#restoreScale").onclick = () => {
+    $("#width").value = p.widthHint;
+    $("#width").oninput();
+    $("#spanNote").textContent = "Detected width restored.";
+  };
+  dimensions();
+  $("#width").oninput = () => {
+    points = [];
+    measuring = false;
+    $("#spanNote").textContent = "Manual sheet width";
+    dimensions();
+    checkScale();
+    draw();
+  };
+  $("#pickSpan").onclick = () => {
+    if (!(Number(val("spanM")) > 0)) {
+      $("#spanNote").textContent = "Enter the known length first.";
+      return;
+    }
+    points = [];
+    moving = -1;
+    measuring = true;
+    draw();
+    $("#spanNote").textContent = "Click the first end of the known dimension.";
+  };
+  $("#spanM").oninput = () => {
+    if (measuring || points.length) {
+      points = [];
+      measuring = false;
+      $("#spanNote").textContent =
+        "Pick both points again to change the scale.";
+      draw();
+    }
+  };
+
   function draw() {
     const sheet = $("#sheet");
     sheet.innerHTML =
@@ -1185,6 +1261,13 @@ function scale() {
       '" href="' +
       p.image +
       '"/>' +
+      p.walls
+        .filter((o) => !o.opening)
+        .map(
+          (o) =>
+            `<line pointer-events="none" x1="${o.x}" y1="${o.z}" x2="${o.X}" y2="${o.Z}" stroke="#1b83d8" opacity=".85" stroke-width=".035"/>`,
+        )
+        .join("") +
       p.rooms
         .map(
           (r) =>
@@ -1246,6 +1329,14 @@ function scale() {
               "</text></g>",
         )
         .join("") +
+      (points.length === 2
+        ? `<line x1="${points[0].x}" y1="${points[0].y}" x2="${points[1].x}" y2="${points[1].y}" stroke="#bc3363" stroke-width=".045"/>`
+        : "") +
+      points
+        .map(
+          (pt) => `<circle cx="${pt.x}" cy="${pt.y}" r=".08" fill="#bc3363"/>`,
+        )
+        .join("") +
       "</svg>";
     $("#markList").innerHTML = markers
       .map(
@@ -1266,7 +1357,7 @@ function scale() {
     };
     sheet.onclick = (e) => {
       const g = e.target.closest("[data-mark]");
-      if (g && moving < 0) {
+      if (g && !measuring && moving < 0) {
         moving = +g.dataset.mark;
         $("#feedback").textContent =
           "Click a room to move point " + (moving + 1);
@@ -1277,6 +1368,31 @@ function scale() {
         pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(
           svg.getScreenCTM().inverse(),
         );
+      if (measuring) {
+        if (pt.x < 0 || pt.y < 0 || pt.x > p.w || pt.y > p.d) return;
+        points.push(pt);
+        $("#spanNote").textContent = "Click the second end.";
+        if (points.length === 2) {
+          try {
+            const width = calibratedWidth(p.w, ...points, Number(val("spanM")));
+            $("#width").value = width;
+            dimensions();
+            checkScale();
+            measuring = false;
+            $("#spanNote").textContent =
+              "Measured sheet · " +
+              width.toFixed(3) +
+              " × " +
+              ((width * p.d) / p.w).toFixed(3) +
+              " m. Check room dimensions.";
+          } catch (e) {
+            points = [];
+            $("#spanNote").textContent = e.message + " Try again.";
+          }
+        }
+        draw();
+        return;
+      }
       const room = within(p.rooms, pt.x, pt.y);
       if (!room) {
         $("#feedback").textContent = "Choose a position inside a shaded room.";
@@ -1301,6 +1417,13 @@ function scale() {
   }
   draw();
   dialog.review = () => {
+    if (measuring)
+      throw Error("Finish picking a span or enter the full width.");
+    if (points.length === 2)
+      p.calibration = {
+        metres: Number(val("spanM")),
+        fraction: points.map((q) => [q.x / p.w, q.y / p.d]),
+      };
     p.rooms.forEach((r, i) => {
       if (r.kind !== val("class" + i)) {
         r.kind = val("class" + i);
@@ -1736,6 +1859,7 @@ function resize(width) {
   commit("Calibrated scale", () => {
     const reviewing = p.unscaled && $("#sheet");
     if (reviewing) dialog.review();
+    else if (a !== 1) delete p.calibration;
     for (const m of p.marks || []) {
       m.x *= a;
       m.z *= a;

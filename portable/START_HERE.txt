@@ -1,4 +1,10 @@
-ARCHON 2.0   |   Coordination prototype
+ARCHON 3.0 beta 1   |   Coordination prototype
+New in beta 1
+Import Arcade.pdf. Verify the width or pick a known span in metres.
+Check all proposed symbols before confirming. In Coordination open
+Engineering review for load assumptions. Inspect individual routes and
+export Excel for FullDemand and Segments. Review all values before use.
+
 
 Extract the ZIP and open ARCHON.html in Chrome or Edge with WebGL 2.
 Keep the other files for examples and license notices.

@@ -1,13 +1,16 @@
 // Illustrative scenarios only. No jurisdictional design values or compliance tests.
 export const inputs = {
   volts: ["Supply V", 230, 1, 1000],
+  branchArea: ["Branch copper mm²", 2.5, 0.01, 2000],
+  feederArea: ["Feeder copper mm²", 16, 0.01, 2000],
+  drainBore: ["Drain bore mm", 100, 1, 1000],
   limit: ["Branch target W", 1800, 1, 100000],
   light: ["Light W", 15, 1, 5000],
   socket: ["Socket W", 180, 1, 10000],
   ac: ["AC W", 1500, 1, 50000],
   appliance: ["Appliance W", 1200, 1, 50000],
   detector: ["Detector W", 3, 1, 500],
-  drop: ["Branch drop budget %", 3, 0.1, 20],
+  drop: ["Total drop budget %", 3, 0.1, 20],
   pressure: ["Inlet kPa", 300, 0, 2000],
   flow: ["Water L/s per outlet", 0.15, 0.001, 10],
   bore: ["Water bore mm", 20, 1, 500],

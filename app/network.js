@@ -86,6 +86,9 @@ export function traceNetwork(routes, c, roots) {
           b: forward ? b : a,
           length: L,
           count: n,
+          users: ["water", "hot", "drain", "storm"].includes(k)
+            ? [...active.keys()]
+            : undefined,
           owner: first.id,
           opposed: forward > 0 && forward < n,
         });

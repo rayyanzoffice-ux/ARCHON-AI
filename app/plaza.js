@@ -1,3 +1,4 @@
+import { demand } from "./demand.js";
 import { traceNetwork } from "./network.js";
 import { study } from "./study.js";
 import { lineDistance, boxDistance } from "./engine.js";
@@ -870,6 +871,8 @@ export function buildPlaza(p, c) {
   }
   const analysis = study(routes, c, cost);
   const network = traceNetwork(routes, c, roots);
+  analysis.slope = c.slope;
+  demand(analysis, network, routes);
   return { routes, totals, cost, study: analysis, network };
 }
 

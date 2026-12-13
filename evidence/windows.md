@@ -1,0 +1,2 @@
+# Windows Chrome check · 0.2.0
+A clean build on Windows produced the same HTML SHA-256 as the Linux build, dc935b7a974bf354a07969a92d519029f8fac2daa3be1dc9da9879433074fd8f. Chrome imported Study-12m.png at full width 13.0125 m, generated all five services and reported 17 runs and zero geometric issues. The operator then applied Example-reference.jpg and toggled the exterior and interior. No page errors were observed. This tests the HTML. The optional native shell launcher has only been cross-compiled and inspected.

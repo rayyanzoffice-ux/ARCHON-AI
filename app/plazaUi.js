@@ -1,5 +1,7 @@
+import { sheet, profile, short } from "./sheet.js";
+import { ports } from "./network.js";
 import arcade from "../demo-projects/Arcade-plaza.json";
-import { attach } from "./readMarks.js";
+import { attach, devices, within } from "./readMarks.js";
 import { inputs, gaps } from "./study.js";
 import { recognize } from "./import.js";
 import {
@@ -31,7 +33,7 @@ const opt = (k, text, v) =>
   esc(text) +
   "</option>";
 const button = (k, text, cls = "") =>
-  '<button class="' + cls + '" data-p="' + k + '">' + text + "</button>";
+  '<button class="' + cls + '" data-p="' + esc(k) + '">' + text + "</button>";
 const field = (k, text, n, min = 0, max = 100000, step = "any") =>
   "<label>" +
   text +
@@ -53,13 +55,13 @@ export function plazaUI(current) {
   panel.id = "plaza";
   document.body.appendChild(panel);
   panel.innerHTML =
-    '<div class="plhead"><strong>ARCHON</strong><b>Plaza</b><select id="plsource"><option value="demo">Market Square · demo</option><option value="map">Current plan</option></select><span class="spacer"></span>' +
+    '<div class="plhead"><strong>ARCHON</strong><b>Coordination</b><select id="plsource"><option value="demo">Market Square · estimates</option><option value="arcade">Arcade · marked points</option><option value="map">Current plan</option></select><span class="spacer"></span>' +
     button("undo", "Undo") +
     button("load", "Open") +
     button("save", "Save project") +
     button("export", "Export", "primary") +
     button("exit", "Close") +
-    '</div><div class="plbody"><div class="plcol" id="plleft"></div><div class="plstage"><canvas id="plcanvas"></canvas><div id="plbar"></div><div id="plbadge"></div></div><div class="plcol" id="plright"></div></div><div id="plbottom"></div><dialog id="plmodal"></dialog><input hidden type=file id="plopen" accept=".json">';
+    '</div><div class="plbody"><div class="plcol" id="plleft"></div><div class="plstage"><canvas id="plcanvas"></canvas><div id="plsheetView"></div><div id="plbar"></div><div id="plbadge"></div></div><div class="plcol" id="plright"></div></div><div id="plbottom"></div><dialog id="plmodal"></dialog><input hidden type=file id="plopen" accept=".json">';
   const $ = (k) => panel.querySelector("#pl" + k),
     val = (k) => $(k).value,
     num = (k) => Number(val(k));
@@ -114,7 +116,7 @@ export function plazaUI(current) {
     if (history.length > 25) history.shift();
     c = next;
     r = result;
-    if (view.floor >= c.floors) view.floor = -1;
+    if (view.floor >= c.floors) view.floor = 0;
     if (!r.routes.some((x) => x.id === view.selected)) view.selected = "";
     modal.close();
     render();
@@ -130,8 +132,11 @@ export function plazaUI(current) {
     search = "";
     problems = false;
     view = {
-      floor: -1,
-      system: "all",
+      floor: 0,
+      sheet: true,
+      system: result.totals.water.count
+        ? "water"
+        : result.routes[0]?.system || "water",
       selected: "",
       explode: false,
       arch: true,
@@ -143,11 +148,26 @@ export function plazaUI(current) {
   }
   function pick(id) {
     view.selected = id;
+    view.isolate = false;
+    if (id) search = "";
     right();
     paint();
   }
   function paint() {
-    drawer.show(p, c, r, view);
+    const selected = r.routes.find((x) => x.id === view.selected);
+    const rows = filter().filter(
+      (x) => !view.isolate || !view.selected || x.id === view.selected,
+    );
+    if (selected && !view.isolate)
+      for (const id of selected.links || []) {
+        const link = r.routes.find((x) => x.id === id);
+        if (link && !rows.includes(link)) rows.push(link);
+      }
+    const drawing = view.sheet && view.floor >= 0;
+    $("canvas").style.visibility = drawing ? "hidden" : "visible";
+    $("sheetView").hidden = !drawing;
+    $("sheetView").innerHTML = drawing ? sheet(p, c, r, view, rows) : "";
+    drawer.show(p, c, { ...r, routes: rows }, view);
     $("badge").innerHTML =
       "<b>" +
       esc(p.name) +
@@ -161,35 +181,36 @@ export function plazaUI(current) {
   function list() {
     const rows = filter();
     $("count").textContent = fmt(rows.length) + " paths";
-    $("list").innerHTML =
-      rows
-        .slice(0, 100)
-        .map((x) =>
-          button(
-            "pick/" + x.id,
-            "<span>" +
-              esc(x.room) +
-              " · " +
-              esc(x.kind) +
-              "<small>L" +
-              (x.floor + 1) +
-              " · " +
-              names[x.system] +
-              " &nbsp; " +
-              fmt(x.length) +
-              " m</small></span>" +
-              (x.issue
-                ? '<span class="danger">!</span>'
-                : '<i class="dot" style="background:' +
-                  colors[x.system] +
-                  '"></i>'),
-            "choice " + (view.selected === x.id ? "selected" : ""),
-          ),
-        )
-        .join("") +
-      (rows.length > 100
-        ? "<p>First 100 shown. Search by ID, room, device or circuit.</p>"
-        : "");
+    $("list").innerHTML = !rows.length
+      ? "<p>No matching routes. Choose a service or enter fixture counts in Rooms & fixtures.</p>"
+      : rows
+          .slice(0, 100)
+          .map((x) =>
+            button(
+              "pick/" + x.id,
+              "<span>" +
+                esc(x.room + "-" + short(x)) +
+                " · " +
+                esc(x.kind) +
+                "<small>L" +
+                (x.floor + 1) +
+                " · " +
+                names[x.system] +
+                " &nbsp; " +
+                fmt(x.length) +
+                " m</small></span>" +
+                (x.issue
+                  ? '<span class="danger">!</span>'
+                  : '<i class="dot" style="background:' +
+                    colors[x.system] +
+                    '"></i>'),
+              "choice " + (view.selected === x.id ? "selected" : ""),
+            ),
+          )
+          .join("") +
+        (rows.length > 100
+          ? "<p>First 100 shown. Search by ID, room, device or circuit.</p>"
+          : "");
   }
   function right() {
     const sel = r.routes.find((x) => x.id === view.selected);
@@ -200,9 +221,39 @@ export function plazaUI(current) {
           "</h3><small>" +
           esc(sel.id) +
           "</small>" +
-          row("Circuit", esc(sel.circuit)) +
+          '<div class="journey"><small>FROM</small><strong>' +
+          esc(sel.from) +
+          "</strong><small>TO</small><strong>" +
+          esc(sel.to) +
+          "</strong></div>" +
+          "<p>" +
+          esc(sel.basis) +
+          " · " +
+          esc(sel.reason) +
+          "</p>" +
+          row("Port", esc(sel.responsibility)) +
+          row("Continuity", sel.connected ? "Linked" : "Disconnected") +
+          (sel.upstream
+            ? button(
+                "feeder/" + r.routes.findIndex((x) => x.id === sel.upstream),
+                "Trace " + esc(sel.upstream),
+                "wide",
+              )
+            : "") +
+          row(
+            sel.system === "electrical" ? "Circuit" : "Group",
+            esc(sel.circuit),
+          ) +
           row("Placement", esc(sel.source)) +
-          row("Path", fmt(sel.length) + " m") +
+          row("Full path", sel.length.toFixed(2) + " m") +
+          (!["electrical", "data"].includes(sel.system)
+            ? row(
+                "Shared portion",
+                Math.max(0, sel.length - sel.unique).toFixed(2) + " m",
+              ) + row("Allocated material", sel.billLength.toFixed(2) + " m")
+            : "") +
+          row("Sample share", "PKR " + fmt(sel.materialCost)) +
+          profile(sel) +
           (sel.type
             ? row("Branch current", fmt(sel.amps) + " A") +
               row("Drop-only area", sel.area.toFixed(3) + " mm²")
@@ -249,9 +300,17 @@ export function plazaUI(current) {
             .join("") +
           "</details>" +
           (sel.room !== "CORE" ? button("move", "Move endpoint", "wide") : "") +
+          (sel.manualId
+            ? button("removePoint", "Remove placed fixture", "wide warn")
+            : "") +
+          button(
+            "isolate",
+            view.isolate ? "Show service" : "Isolate route",
+            "wide",
+          ) +
           button("clear", "Clear selection", "wide") +
           "<hr>"
-        : "") +
+        : overview()) +
       '<h3 class="split">Schedule <small id="plcount"></small></h3><input placeholder="Room, fixture or circuit" id="plsearch" value="' +
       esc(search) +
       '">' +
@@ -265,17 +324,182 @@ export function plazaUI(current) {
       '<div id="pllist"></div>';
     $("search").oninput = () => {
       search = val("search");
-      list();
+      view.selected = "";
+      view.isolate = false;
+      const pos = $("search").selectionStart;
+      right();
+      $("search").focus();
+      $("search").setSelectionRange(pos, pos);
+      paint();
     };
     list();
   }
+  function previewEdit(next, title, focusId) {
+    const alt = buildPlaza(p, next),
+      flags = (m) => m.routes.filter((x) => x.issue).length;
+    const changed = Object.keys(names).filter(
+      (k) => Math.abs(alt.totals[k].quantity - r.totals[k].quantity) > 0.0001,
+    );
+    const target = focusId && alt.routes.find((x) => x.manualId === focusId);
+    show(
+      title,
+      row("Paths", r.routes.length + " → " + alt.routes.length) +
+        row("Flagged paths", flags(r) + " → " + flags(alt)) +
+        changed
+          .map((k) =>
+            row(
+              names[k] + " m",
+              fmt(r.totals[k].quantity) + " → " + fmt(alt.totals[k].quantity),
+            ),
+          )
+          .join("") +
+        row("Sample PKR", fmt(r.cost) + " → " + fmt(alt.cost)) +
+        (target ? "<p>" + esc(target.from + " → " + target.to) + "</p>" : "") +
+        alt.routes
+          .filter((x) => focusId && x.manualId === focusId && x.issue)
+          .map((x) => '<p class="danger">' + esc(x.issue) + "</p>")
+          .join(""),
+      () => {
+        apply(next);
+        view.selected = target?.id || "";
+        problems = false;
+        search = "";
+        view.isolate = false;
+        if (target) view.system = target.system;
+        render();
+      },
+    );
+  }
+  $("sheetView").addEventListener("click", (e) => {
+    const kind = $("addPoint")?.value;
+    if (!kind || kind === "inspect") return;
+    e.stopPropagation();
+    const svg = $("sheetView").querySelector("svg");
+    const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+      svg.getScreenCTM().inverse(),
+    );
+    const x = (point.x - svg.dataset.x) / svg.dataset.scale,
+      z = (point.y - svg.dataset.z) / svg.dataset.scale;
+    if (kind === "port") {
+      const next = structuredClone(c);
+      next.ports ??= {};
+      next.ports[view.system] = { x: +x.toFixed(3), z: +z.toFixed(3) };
+      $("addPoint").value = "inspect";
+      $("sheetView").style.cursor = "";
+      try {
+        previewPort(next);
+      } catch (e) {
+        message(e.message);
+      }
+      return;
+    }
+    const room = within((c.plates?.[view.floor] || p).rooms, x, z);
+    if (!room) {
+      message("Select a point within a room boundary.");
+      return;
+    }
+    const next = structuredClone(c);
+    next.pins ??= [];
+    const id = 1 + Math.max(0, ...next.pins.map((x) => x.id));
+    next.pins.push({
+      id,
+      kind,
+      level: view.floor,
+      room: room.id,
+      u: (x - room.x) / room.w,
+      v: (z - room.z) / room.d,
+    });
+    $("addPoint").value = "inspect";
+    $("sheetView").style.cursor = "";
+    try {
+      previewEdit(next, "Add " + esc(kind) + " · " + esc(room.id), id);
+    } catch (e) {
+      message(e.message);
+    }
+  });
+  function overview() {
+    const rows = filter(),
+      k = view.system;
+    const here = rows.filter((x) => x.room !== "CORE");
+    return (
+      "<h3>" +
+      (names[k] || "Coordination") +
+      "</h3>" +
+      (k === "all"
+        ? ""
+        : row(ports[k], c.ports?.[k] ? "Placed" : "Assumed") +
+          button("port", "Set service port", "wide")) +
+      row("Terminals in view", here.length) +
+      row(
+        "Suggested positions",
+        here.filter((x) => x.source === "Proposed").length,
+      ) +
+      "<p>" +
+      (r.routes.length
+        ? "Select a terminal or schedule row to inspect its source, destination and material share."
+        : "No marked devices. Add fixture counts or enable estimates. No service quantities assumed.") +
+      "</p>"
+    );
+  }
+  function placePort() {
+    const k = view.system,
+      [x, z] = r.network.roots[k];
+    show(
+      "Position " + ports[k],
+      "<p>All floors share this connection. Coordinates in metres from the top left of the drawing. Verify the physical source or outlet and shaft space.</p>" +
+        gridPort(x, z) +
+        button("autoport", "Restore assumed core offset", "wide"),
+      () => {
+        const next = structuredClone(c);
+        next.ports ??= {};
+        next.ports[k] = { x: num("portX"), z: num("portZ") };
+        previewPort(next);
+      },
+    );
+  }
+  const gridPort = (x, z) =>
+    '<div class="grid">' +
+    field("portX", "X (m)", x, 0, p.w) +
+    field("portZ", "Z (m)", z, 0, p.d) +
+    "</div>";
+  function previewPort(next) {
+    const alt = buildPlaza(p, next),
+      k = view.system;
+    const problems = (m) => m.routes.filter((x) => x.issue).length;
+    show(
+      "Review port change",
+      row(
+        ports[k] + " · X / Z",
+        alt.network.roots[k].map((x) => x.toFixed(2)).join(" / ") + " m",
+      ) +
+        "<p>" +
+        esc(names[k]) +
+        " · All levels. Recalculation can affect other services.</p>" +
+        row(
+          "Material m",
+          fmt(r.totals[k].quantity) + " → " + fmt(alt.totals[k].quantity),
+        ) +
+        row("All flagged paths", problems(r) + " → " + problems(alt)) +
+        row("Project estimate", "PKR " + fmt(r.cost) + " → " + fmt(alt.cost)) +
+        "<p>Unresolved routes remain flagged. Apply only after checking the selected position.</p>",
+      () => apply(next),
+    );
+  }
   function render() {
     $("left").innerHTML =
-      "<h3>Building</h3>" +
+      "<h3>Design basis</h3>" +
+      button(
+        "basis",
+        c.scope === "marked" ? "Marked + entered only" : "Estimates enabled",
+        "wide " + (c.scope === "marked" ? "selected" : "warn"),
+      ) +
+      "<small>" +
+      (c.scope === "marked"
+        ? "No area-based fixtures."
+        : "Includes inferred device positions.") +
+      "</small><hr>" +
       row("Floor plate", fmt(p.w) + " × " + fmt(p.d) + " m") +
       row("Levels", c.floors + " × " + c.height + " m") +
-      row("Gross plate area", fmt(p.w * p.d * c.floors) + " m²") +
-      row("Gross ft²", fmt(p.w * p.d * c.floors * 10.76391)) +
       row(
         "Room zones",
         fmt(
@@ -286,17 +510,17 @@ export function plazaUI(current) {
         ),
       ) +
       (source === "map"
-        ? "<small>Plate includes drawing margins. Check proposed wet rooms and service points.</small>"
+        ? "<small>Sheet includes margins. Check marked points. Save the model after closing to retain coordination edits.</small>"
         : "") +
-      button("study", "Engineering review", "wide") +
-      button("compare", "Compare core positions", "wide") +
-      button("setup", "Building & rates", "wide") +
-      button("zones", "Rooms & fixtures", "wide primary") +
-      button("plate", "Level drawings", "wide") +
       "<hr><h3>Service layers</h3>" +
       button(
         "layer/all",
-        "All systems <b>" + fmt(r.routes.length) + "</b>",
+        "All systems <b>" +
+          fmt(
+            r.routes.filter((x) => view.floor < 0 || view.floor === x.floor)
+              .length,
+          ) +
+          "</b>",
         "choice " + (view.system === "all" ? "selected" : ""),
       ) +
       Object.keys(names)
@@ -308,12 +532,21 @@ export function plazaUI(current) {
               '"></i> ' +
               names[k] +
               "</span><b>" +
-              r.totals[k].count +
+              r.routes.filter(
+                (x) =>
+                  x.system === k && (view.floor < 0 || view.floor === x.floor),
+              ).length +
               "</b>",
             "choice " + (view.system === k ? "selected" : ""),
           ),
         )
         .join("") +
+      "<hr><h3>Project</h3>" +
+      button("study", "Engineering review", "wide") +
+      button("compare", "Compare core positions", "wide") +
+      button("setup", "Building & rates", "wide") +
+      button("zones", "Rooms & fixtures", "wide primary") +
+      button("plate", "Level drawings", "wide") +
       button("bill", "Bill of quantities", "wide") +
       button("notes", "Assumptions", "wide");
     $("bar").innerHTML =
@@ -323,12 +556,41 @@ export function plazaUI(current) {
         opt(i, "Level " + (i + 1), view.floor),
       ).join("") +
       "</select>" +
-      button("top", view.top ? "3D view" : "Top") +
-      button("explode", view.explode ? "Stack" : "Explode") +
-      button("arch", view.arch ? "Hide shell" : "Show shell") +
-      button("fit", "Fit");
+      button("sheetmode", view.sheet ? "3D view" : "Plan sheet", "primary") +
+      (view.sheet
+        ? '<select aria-label="Place a device" id="pladdPoint"><option value="inspect">Inspect</option>' +
+          (view.system === "all"
+            ? ""
+            : '<option value="port">Move port</option>') +
+          devices
+            .map((x) => '<option value="' + x + '">+ ' + x + "</option>")
+            .join("") +
+          "</select>" +
+          button("svg", "Save SVG")
+        : button("top", view.top ? "Orbit" : "Top") +
+          button("explode", view.explode ? "Stack" : "Explode") +
+          button("arch", view.arch ? "Hide shell" : "Show shell") +
+          button("fit", "Fit"));
+    if ($("addPoint"))
+      $("addPoint").onchange = () => {
+        const placing = val("addPoint") !== "inspect";
+        $("sheetView").style.cursor = placing ? "crosshair" : "";
+        message(
+          val("addPoint") === "port"
+            ? "Click the plan to set the service port for every level."
+            : placing
+              ? "Click in a room to preview a " +
+                val("addPoint") +
+                " on Level " +
+                (view.floor + 1) +
+                "."
+              : "Select a route to inspect it.",
+        );
+      };
     $("floor").onchange = () => {
       view.floor = num("floor");
+      if (view.floor < 0) view.sheet = false;
+      search = "";
       view.selected = "";
       render();
     };
@@ -336,7 +598,7 @@ export function plazaUI(current) {
     paint();
     message(
       fmt(r.routes.length) +
-        " paths   ·   " +
+        " paths · whole project   ·   " +
         fmt(r.totals.electrical.quantity) +
         " m conductor   ·   " +
         fmt(r.totals.data.length) +
@@ -549,13 +811,15 @@ export function plazaUI(current) {
       fields(z.qty);
     }
     $("zone").onchange = $("scope").onchange = fill;
-    $("use").onchange = () => fields(counts(val("use"), room));
+    $("use").onchange = () => {
+      if (c.scope !== "marked") fields(counts(val("use"), room));
+    };
     fill();
   }
   function plates() {
     show(
       "Level drawings",
-      '<p>The base floor repeats until replaced. Import an aligned sheet of the same width and depth with identical margins. Its wall and room geometry will replace the selected level. Check all inferred uses. Structural blocks on the base plan are carried over.</p><label>Floor<select id="pllevel">' +
+      '<p>The base floor repeats until replaced. Import an aligned sheet of the same width and depth with identical margins. Its wall and room geometry will replace the selected level. Check all inferred uses. Base structural blocks are carried over. Replacing a sheet clears added points on that level.</p><label>Floor<select id="pllevel">' +
         Array.from({ length: c.floors }, (_, i) =>
           opt(
             i,
@@ -608,6 +872,7 @@ export function plazaUI(current) {
         a.plates ??= {};
         a.plates[level] = q;
         Object.assign(a.areas, defaults(q).areas);
+        a.pins = a.pins?.filter((x) => x.level !== level);
         view.floor = level;
         view.selected = "";
         apply(a);
@@ -686,6 +951,23 @@ export function plazaUI(current) {
         )
       )
         throw Error("Invalid geometry");
+    if (
+      a.pins &&
+      (!Array.isArray(a.pins) ||
+        a.pins.length > 4000 ||
+        new Set(a.pins.map((x) => x.id)).size !== a.pins.length ||
+        a.pins.some(
+          (x) =>
+            !Number.isSafeInteger(x.id) ||
+            x.id < 1 ||
+            !Number.isInteger(x.level) ||
+            x.level < 0 ||
+            x.level >= 30 ||
+            !devices.includes(x.kind) ||
+            ![x.u, x.v].every((v) => Number.isFinite(v) && v >= 0 && v <= 1),
+        ))
+    )
+      throw Error("Invalid device positions");
     for (const qty of Object.values(a.edits))
       if (Array.isArray(qty) && qty.length === 12) qty.push(0);
     for (let v of Object.values(a.edits))
@@ -712,7 +994,7 @@ export function plazaUI(current) {
       )
         throw Error("Invalid floor sheet");
     }
-    if (r) drafts[source] = [p, c];
+    remember();
     source = "saved";
     setup(q, a);
   }
@@ -731,9 +1013,14 @@ export function plazaUI(current) {
     '<option value="saved" hidden>Saved plaza</option>',
   );
   const drafts = {};
+  function remember() {
+    if (!r) return;
+    drafts[source] = [p, c];
+    if (source === "map") current().coordination = structuredClone(c);
+  }
   let source = "demo";
   function switchTo(k) {
-    if (r) drafts[source] = [p, c];
+    remember();
     const q = current();
     if (k === "map" && (q.unscaled || !q.rooms.length)) {
       message("Confirm the plan width and room boundaries first.");
@@ -742,15 +1029,22 @@ export function plazaUI(current) {
     }
     const old = drafts[k];
     source = k;
-    if (old && k === "demo") setup(...old);
-    else if (k === "map")
+    if (old && k !== "map") setup(...old);
+    else if (k === "arcade") {
+      const example = structuredClone(arcade);
+      example.config.scope = "marked";
+      example.config.rain = 0;
+      setup(example.plan, example.config);
+    } else if (k === "map")
       setup(
-        { ...q, routes: [], image: undefined, style: undefined },
-        old &&
-          JSON.stringify(old[0].rooms) === JSON.stringify(q.rooms) &&
-          old[0].name === q.name
-          ? old[1]
-          : undefined,
+        {
+          ...q,
+          routes: [],
+          image: undefined,
+          style: undefined,
+          coordination: undefined,
+        },
+        q.coordination ? structuredClone(q.coordination) : undefined,
       );
     else setup(sample());
     source = k;
@@ -758,7 +1052,7 @@ export function plazaUI(current) {
   }
   $("source").onchange = () => switchTo(val("source"));
   panel.addEventListener("close", () => {
-    if (r) drafts[source] = [p, c];
+    remember();
     drawer?.dispose();
     drawer = null;
     r = null;
@@ -776,6 +1070,57 @@ export function plazaUI(current) {
     e.preventDefault();
     const [act, k] = t.dataset.p.split("/");
     try {
+      if (act === "removePoint") {
+        const id = r.routes.find((x) => x.id === view.selected)?.manualId;
+        if (id) {
+          const next = structuredClone(c);
+          next.pins = next.pins.filter((x) => x.id !== id);
+          for (const path of r.routes)
+            if (path.manualId === id) delete next.changes[path.id];
+          previewEdit(next, "Remove all connections for this fixture");
+        }
+      }
+      if (act === "basis") {
+        show(
+          "Design basis",
+          '<p>Marked mode uses drawing points and manually entered quantities. Unmarked positions from manual counts are proposals. Estimated mode fills missing types using room area, perimeter and use. Explicit overrides and roof counts remain in both modes.</p><select id="plbasis">' +
+            opt(
+              "marked",
+              "Marked and entered devices only",
+              c.scope || "estimate",
+            ) +
+            opt("estimate", "Add estimated devices", c.scope || "estimate") +
+            "</select>",
+          () => apply({ ...c, scope: val("basis") }),
+        );
+      }
+      if (act === "isolate") {
+        view.isolate = !view.isolate;
+        render();
+      }
+      if (act === "port") placePort();
+      if (act === "autoport") {
+        const next = structuredClone(c);
+        if (next.ports) delete next.ports[view.system];
+        previewPort(next);
+      }
+      if (act === "sheetmode") {
+        view.sheet = !view.sheet;
+        view.top = false;
+        if (view.sheet && view.floor < 0) {
+          view.floor = r.routes.find((x) => x.id === view.selected)?.floor || 0;
+        }
+        render();
+      }
+      if (act === "svg") {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob([$("sheetView").innerHTML], { type: "image/svg+xml" }),
+        );
+        a.download = "L" + (view.floor + 1) + "-" + view.system + ".svg";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      }
       if (act === "exit") panel.close();
       if (act === "cancel") modal.close();
       if (act === "zones") zones();
@@ -783,12 +1128,14 @@ export function plazaUI(current) {
       if (act === "revert") {
         const a = structuredClone(c);
         if (a.plates) delete a.plates[num("level")];
+        a.pins = a.pins?.filter((x) => x.level !== num("level"));
         apply(a);
       }
       if (act === "compare") compare();
       if (act === "core") apply(options[Number(k)].config);
       if (act === "study") engineering();
-      if (act === "trace") {
+      if (act === "trace" || act === "feeder") {
+        view.isolate = false;
         modal.close();
         const target = r.routes[Number(k)];
         view.system = target.system;
@@ -818,7 +1165,7 @@ export function plazaUI(current) {
         c = history.pop();
         r = buildPlaza(p, c);
         view.selected = "";
-        view.floor = -1;
+        if (view.floor >= c.floors) view.floor = 0;
         render();
       }
       if (act === "layer") {
@@ -834,12 +1181,14 @@ export function plazaUI(current) {
         view.selected = "";
         if (problems) {
           view.system = "all";
+          view.sheet = false;
           view.floor = -1;
         }
         render();
       }
       if (act === "fit") drawer.reset();
       if (["top", "arch", "explode"].includes(act)) {
+        view.sheet = false;
         view[act] = !view[act];
         if (act === "explode") view.floor = -1;
         render();
@@ -866,7 +1215,7 @@ export function plazaUI(current) {
       if (act === "notes")
         show(
           "Design assumptions",
-          "<p>A base plate repeats unless replaced by a level drawing. Drawing points take precedence. Other devices are proposed from area, perimeter and use. Confirm counts and positions. Each electrical endpoint has a conceptual radial run to the floor panel. L, N and PE are listed separately. Switch associations are logical. Branch area estimates cover voltage drop only. Water and drains use shared risers. A sloped branch may need a raised trap. The fire layer shows illustrative sprinkler paths only.</p><p>Cross-service clearances, structural boxes and walls marked solid are screened. Ordinary wall and slab crossings require review. Same-system conflicts, code compliance and service capacity are outside these checks. Prices are sample PKR rates.</p><p>Save plaza JSON before closing. The workspace uses the room geometry from Model and has its own service plan.</p>",
+          "<p>A base plate repeats unless replaced by a level drawing. Drawing points take precedence. Estimates are optional. Service ports are assumptions until placed. Shared lengths are allocated equally across paths using each segment. Cable lengths are counted individually. Confirm counts and positions. Each electrical endpoint has a conceptual radial run to the floor panel. L, N and PE are listed separately. Switch associations are logical. Branch area estimates cover voltage drop only. Water and drains use shared risers. A sloped branch may need a raised trap. The fire layer shows illustrative sprinkler paths only.</p><p>Cross-service clearances, structural boxes and walls marked solid are screened. Ordinary wall and slab crossings require review. Same-system conflicts, code compliance and service capacity are outside these checks. Prices are sample PKR rates.</p><p>Save plaza JSON before closing. The workspace uses the room geometry from Model and has its own service plan.</p>",
         );
       if (act === "export")
         show(
@@ -893,9 +1242,11 @@ export function plazaUI(current) {
   };
   return (mode) => {
     panel.showModal();
-    if (mode === "arcade") {
-      check(structuredClone(arcade));
-      $("source").value = "saved";
-    } else switchTo(mode);
+    try {
+      switchTo(mode);
+    } catch (e) {
+      panel.close();
+      throw e;
+    }
   };
 }

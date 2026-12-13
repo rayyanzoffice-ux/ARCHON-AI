@@ -432,9 +432,10 @@ function plan(small = false) {
 }
 function studioTools() {
   return (
-    wide("plaza", "Plaza · multi-floor", "Layers", "primary") +
-    wide("arcade", "Arcade · routed example", "House") +
-    wide("generate", "Design all services", "Route") +
+    wide("plazaMap", "Coordinate this plan", "Layers", "primary") +
+    wide("plaza", "Market Square · estimates", "Layers") +
+    wide("arcade", "Arcade · marked points", "House") +
+    wide("generate", "Residential estimates", "Route") +
     wide("photo", p.style ? "Change reference" : "Reference image", "Eye") +
     (p.style
       ? '<button class="ref" data-a="palette"><img alt="Design reference" src="' +
@@ -864,8 +865,8 @@ function editor() {
       "Ruler",
       p.unscaled ? "primary" : "",
     ) +
-    wide("plazaMap", "Plaza from this plan", "Layers", "primary") +
-    wide("generate", "Design all services", "Route") +
+    wide("plazaMap", "Coordinate this plan", "Layers", "primary") +
+    wide("generate", "Residential estimates", "Route") +
     (p.image ? toggle("overlay", "Drawing overlay", ui.overlay) : "") +
     "<hr>" +
     grid(
@@ -1162,8 +1163,8 @@ function scale() {
       ) +
       wide("resize", "Confirm scale", "Ruler", "primary") +
       (p.rooms.length
-        ? wide("resizeDesign", "Confirm & design all services", "Route") +
-          wide("resizePlaza", "Confirm & open plaza", "Layers")
+        ? wide("resizePlaza", "Confirm & coordinate marked points", "Layers") +
+          wide("resizeDesign", "Residential estimates", "Route")
         : ""),
   );
   if (!fresh) return;
@@ -1521,6 +1522,31 @@ function validate(q) {
         ))
     )
       throw Error("Invalid fixture positions");
+  if (q.coordination) {
+    const a = q.coordination;
+    if (
+      !Number.isInteger(a.floors) ||
+      a.floors < 1 ||
+      a.floors > 30 ||
+      !Number.isInteger(a.rain) ||
+      a.rain < 0 ||
+      a.rain > 80 ||
+      !Number.isInteger(a.conductors) ||
+      a.conductors < 3 ||
+      a.conductors > 12 ||
+      !a.rates ||
+      !Object.values(a.rates).every(Number.isFinite) ||
+      !a.edits ||
+      !a.areas ||
+      !a.changes ||
+      Object.values(a.plates || {}).some((plate) =>
+        [...plate.rooms, ...plate.walls, ...plate.blocks].some(
+          (o) => !/^[-a-zA-Z0-9_]+$/.test(o.id),
+        ),
+      )
+    )
+      throw Error("Invalid coordination settings");
+  }
   if (q.image && !/^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(q.image))
     throw Error("Invalid image");
   if (
@@ -1783,7 +1809,7 @@ function assistant(answer = "") {
     history.push(q);
     dialog.close();
     if (/arcade/.test(q)) return action("arcade");
-    if (/plaza|multi.floor/.test(q)) return action("plaza");
+    if (/plaza|multi.floor|coordinate/.test(q)) return action("plazaMap");
     if (/exterior|facade/.test(q)) return action("facade");
     if (/walk/.test(q)) return action("walk");
     if (/zoom in|closer/.test(q)) return action("in");
@@ -1927,7 +1953,7 @@ async function action(id) {
       if (a !== "plaza" && !p.rooms.length)
         return toast("Add room zones first");
       launchPlaza ??= plazaUI(() => p);
-      launchPlaza(a === "plaza" && !p.image ? "demo" : "map");
+      launchPlaza(a === "plaza" ? "demo" : "map");
       break;
     case "resizeDesign":
       resize(read("width", 1));

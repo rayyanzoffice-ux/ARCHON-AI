@@ -234,6 +234,16 @@ function schedule(p, c, r) {
     "Full path m",
     "Review",
     "Conductors along the same path",
+    "From",
+    "To",
+    "Connection basis",
+    "Port basis",
+    "Route logic",
+    "Linked",
+    "Exclusive path m",
+    "Allocated material m",
+    "Allocated PKR",
+    "Upstream",
     "Placement",
   ];
   const routeRows = rows.map((x, i) => [
@@ -247,6 +257,16 @@ function schedule(p, c, r) {
     x.length,
     String(x.issue || "No flag"),
     conductors[i],
+    x.from,
+    x.to,
+    x.basis,
+    x.responsibility,
+    x.reason,
+    x.connected ? "Yes" : "No",
+    x.unique,
+    x.billLength,
+    x.materialCost,
+    x.upstream,
     x.source,
   ]);
   return {
@@ -315,6 +335,48 @@ function schedule(p, c, r) {
       ]),
     ],
     Conductors: cores,
+    Segments: [
+      [
+        "ID",
+        "Service",
+        "Start X",
+        "Start Y",
+        "Start Z",
+        "End X",
+        "End Y",
+        "End Z",
+        "Length m",
+        "Path uses",
+        "Start degree",
+        "End degree",
+        "Example path",
+        "Opposing uses",
+      ],
+      ...r.network.edges.map((e) => [
+        e.id,
+        names[e.system],
+        ...e.a.xyz,
+        ...e.b.xyz,
+        e.length,
+        e.count,
+        e.a.adj.size,
+        e.b.adj.size,
+        e.owner,
+        e.opposed ? "Yes" : "No",
+      ]),
+    ],
+    Ports: [
+      ["System", "X", "Z", "Basis", "Scope"],
+      ...Object.entries(r.network.roots)
+        .filter(([k]) => r.totals[k].count)
+        .map(([k, [x, z]]) => [
+          names[k],
+          x,
+          z,
+          c.ports?.[k] ? "Placed" : "Assumed",
+          c.scope === "marked" ? "Marked and entered" : "Estimated",
+        ]),
+    ],
     Endpoints: [header, ...routeRows],
     Review: [header, ...routeRows.filter((_, i) => rows[i].issue)],
   };
@@ -531,7 +593,19 @@ function pdf(s, p, c, result, snapshot) {
     const lines = parts.map((v, j) => wrap(v, sizes[j] - 4));
     const h = Math.max(...lines.map((l) => l.length)) * 3.5 + 3;
     const vertices = wrap(
-      (row[11] ? row[11] + "    /    " : "") + "Path    " + pathText(r, true),
+      r.from +
+        " to " +
+        r.to +
+        " / " +
+        r.source +
+        " / " +
+        r.responsibility +
+        " port / " +
+        r.reason +
+        " / " +
+        (row[11] ? row[11] + "    /    " : "") +
+        "Path    " +
+        pathText(r, true),
       265,
       7.5,
     );

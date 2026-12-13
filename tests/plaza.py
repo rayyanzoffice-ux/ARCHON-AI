@@ -26,7 +26,7 @@ with sync_playwright() as pw:
   act('export')
   with t.expect_download(timeout=60000) as dl:act('download/'+ext)
   dl.value.save_as(root/('evidence/Plaza.'+ext))
- act('layer/electrical');t.select_option('#plfloor','1');act('top');shot('power')
+ act('layer/electrical');t.select_option('#plfloor','1');act('sheetmode');act('top');shot('power')
  t.locator('#pllist button').nth(1).click();shot('endpoint')
  act('move');t.fill('#plx','4.7');t.locator('#plmodal button[type=submit]').click()
  act('zones');t.select_option('#plzone','A1');t.fill('#pln1','18');t.locator('#plmodal button[type=submit]').click()
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
  assert 'Study-12m' in t.locator('#plbadge').inner_text()
  act("exit");click("Model");click("plaza");t.select_option("#plsource","demo");act("plate");t.select_option("#pllevel","1");t.locator("#plsheet").set_input_files(root/"demo-projects/Plaza-Offices.png");t.wait_for_selector("#plmodal",state="hidden");assert t.locator("#plfloor").input_value()=="1";shot("custom-level")
  act('load');t.locator('#plopen').set_input_files({'name':'test.json','mimeType':'application/json','buffer':project.read_bytes()})
- t.wait_for_function("document.querySelector('#plbadge').innerText.includes('6 levels')")
+ t.wait_for_function("document.querySelector('#plleft').innerText.includes('6 ×')")
  assert not errors,errors
  print('PASS export, device edits, levels, map, save and restore')
  b.close()

@@ -10,12 +10,12 @@
     "three": "^0.180.0"
   },
   "name": "archon-offline",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "private": true,
   "license": "MIT",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node tests/engine.mjs && node tests/design.mjs && node tests/plaza.mjs && node tests/study.mjs"
+    "test": "node tests/engine.mjs && node tests/design.mjs && node tests/plaza.mjs && node tests/study.mjs && node tests/network.mjs"
   }
 }

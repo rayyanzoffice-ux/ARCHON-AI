@@ -690,3 +690,13 @@ dialog:has(.readgrid){width:min(1050px,95vw)}
 #motionStop{position:fixed;z-index:1000;top:72px;left:50%;transform:translateX(-50%);background:#8a3023;color:white;box-shadow:0 5px 15px #16192220}
 #inputStatus{display:block;margin:8px 0 0;line-height:1.5}
 #ask{margin-bottom:10px}
+#plsheetView{position:absolute;inset:0;padding:70px 16px 86px;background:#e6ebec}
+#plsheetView svg{width:100%;height:100%;filter:drop-shadow(0 4px 8px #103b4412)}
+.journey{padding:12px 14px;border-left:3px solid #008375;background:#edf6f3;margin:14px 0;border-radius:5px;overflow-wrap:anywhere}
+.journey strong,.journey small{display:block}
+.journey strong+small{margin-top:10px}
+.journey small{letter-spacing:.1em;font-weight:700;margin-bottom:4px}
+#plright p,#plleft small{line-height:1.5}
+#plright .stat{gap:8px;overflow-wrap:anywhere}
+#plright .stat b{text-align:right}
+#plleft .wide.selected{background:#eef7f4;color:#006254}

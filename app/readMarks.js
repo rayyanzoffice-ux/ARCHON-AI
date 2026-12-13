@@ -319,6 +319,7 @@ export function attach(p) {
     if (devices.includes(m.kind))
       r.anchors.push({
         kind: m.kind,
+        basis: m.source || "Drawing point",
         u: (m.x - r.x) / r.w,
         v: (m.z - r.z) / r.d,
       });

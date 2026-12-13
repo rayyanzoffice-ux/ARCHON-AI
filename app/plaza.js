@@ -1,3 +1,4 @@
+import { traceNetwork } from "./network.js";
 import { study } from "./study.js";
 import { lineDistance, boxDistance } from "./engine.js";
 export const names = {
@@ -49,6 +50,7 @@ export const uses = [
 export function sample() {
   const p = {
     name: "Market Square",
+    example: true,
     w: 40,
     d: 28,
     h: 4,
@@ -107,27 +109,17 @@ export function sample() {
 }
 export function defaults(p) {
   const areas = {};
-  // Propose a service zone only when the drawing supplies no wet-room classification.
-  const free = p.rooms
-    .filter((r) => r.kind === "utility" && r.origin !== "Manual")
-    .sort((a, b) => a.w * a.d - b.w * b.d);
-  if (
-    free.length &&
-    !p.rooms.some((r) => ["bath", "kitchen"].includes(r.kind))
-  ) {
-    areas[free[0].id] = "Washroom";
-    if (free.length >= 4) areas[free[1].id] = "Food court";
-    if (free.length >= 5) areas[free.at(-1).id] = "Lobby";
-  }
   return {
-    floors: 4,
+    floors: p.example ? 4 : 1,
+    scope: p.example ? "estimate" : "marked",
+    ports: {},
     height: Math.max(3.6, p.h || 4),
     conductors: 3,
     clear: 0.04,
     slope: 0.01,
     shaftX: p.w * 0.47,
     shaftZ: p.d * 0.51,
-    rain: 4,
+    rain: p.example ? 4 : 0,
     areas,
     edits: {},
     changes: {},
@@ -250,7 +242,7 @@ const labels = [
 export function zone(p, c, r, f) {
   const key = f + "-" + r.id,
     use = c.areas[key] || c.areas[r.id] || useOf(r);
-  const qty = counts(use, r);
+  const qty = c.scope === "marked" ? deviceNames.map(() => 0) : counts(use, r);
   for (let i = 0; i < labels.length; i++) {
     const count = r.anchors?.filter((a) => a.kind === labels[i]).length;
     if (count && use !== "Void") qty[i] = count;
@@ -288,14 +280,24 @@ export function endpoints(p, c, f) {
   const out = [];
   for (const r of p.rooms) {
     let { qty } = zone(p, c, r, f);
+    const manual = (c.pins || []).filter(
+      (a) => a.level === f && a.room === r.id,
+    );
+    qty = qty.map(
+      (n, i) => n + manual.filter((m) => m.kind === labels[i]).length,
+    );
     qty.forEach((n, i) => {
       for (let j = 0; j < n; j++) {
         if (!Number.isInteger(n) || n < 0 || n > 500)
           throw Error("Use up to 500 of each device in one zone.");
         if (out.length > 12000)
           throw Error("Split large fixture sets into multiple plans.");
-        const pin = r.anchors?.filter((a) => a.kind === labels[i])[j];
-        const [dx, dz] = pin ? [pin.u * r.w, pin.v * r.d] : point(r, i, j, n);
+        const extra = manual.filter((a) => a.kind === labels[i]);
+        const added = extra[j - (n - extra.length)];
+        const pin = added || r.anchors?.filter((a) => a.kind === labels[i])[j];
+        const [dx, dz] = pin
+          ? [pin.u * r.w, pin.v * r.d]
+          : point(r, i, j, n - extra.length);
         for (const system of services[i]) {
           const offset =
             system === "hot" ? 0.13 : system === "water" ? -0.13 : 0;
@@ -329,6 +331,15 @@ export function endpoints(p, c, f) {
             y: height,
             group: i,
             marked: !!pin,
+            manualId: added?.id,
+            basis: added
+              ? "Placed on drawing"
+              : pin?.basis ||
+                (pin
+                  ? "Drawing point"
+                  : c.edits[f + "-" + r.id] || c.edits[r.id]
+                    ? "Entered count · suggested location"
+                    : "Area and room-use estimate"),
           });
         }
       }
@@ -429,7 +440,28 @@ export function buildPlaza(p, c) {
       storm: "RW",
     };
   Object.keys(names).forEach((k, i) => {
-    roots[k] = [c.shaftX + (i - 3.5) * Math.min(0.37, p.w / 11), c.shaftZ];
+    const port = c.ports?.[k];
+    if (
+      port &&
+      (![port.x, port.z].every(Number.isFinite) ||
+        port.x < 0 ||
+        port.z < 0 ||
+        port.x > p.w ||
+        port.z > p.d)
+    )
+      throw Error("Service port outside sheet");
+    roots[k] = port
+      ? [port.x, port.z]
+      : [c.shaftX + (i - 3.5) * Math.min(0.37, p.w / 11), c.shaftZ];
+  });
+  let planned = 0;
+  const highest = {};
+  const levels = Array.from({ length: c.floors }, (_, f) => {
+    const points = endpoints(c.plates?.[f] || p, c, f);
+    planned += points.length;
+    if (planned > 12000) throw Error("Over 12,000 paths. Split the project.");
+    for (const point of points) highest[point.system] = f;
+    return points;
   });
   const floorSets = new Map();
   const order = [
@@ -445,7 +477,7 @@ export function buildPlaza(p, c) {
   for (let f = 0; f < c.floors; f++) {
     const plate = c.plates?.[f] || p,
       obs = allObs[f];
-    let devices = endpoints(plate, c, f);
+    let devices = levels[f];
     if (routes.length + devices.length > 12000)
       throw Error(
         "Over 12,000 paths. Split the building into separate zones or reduce the level count.",
@@ -464,6 +496,8 @@ export function buildPlaza(p, c) {
         system: "data",
         group: -2,
       });
+    if (routes.length + devices.length > 12000)
+      throw Error("Maximum 12,000 paths including feeders.");
     devices.sort((a, b) => order.indexOf(a.system) - order.indexOf(b.system));
     const keyOf = (d) => d.system + "-" + d.room + "-" + d.kind;
     let records = devices.map((d) => {
@@ -475,14 +509,28 @@ export function buildPlaza(p, c) {
         "-" +
         d.room +
         "-" +
-        d.kind.replaceAll(" ", "_");
-      return { ...d, id, ...c.changes[id] };
+        (d.manualId ? "PIN_" + d.manualId : d.kind.replaceAll(" ", "_"));
+      const moved = c.changes[id];
+      return moved
+        ? { ...d, id, x: moved.x, y: moved.y, z: moved.z }
+        : { ...d, id };
     });
     const cacheKey =
       (plate !== p ? "custom" + f : "default") +
       (f === c.floors - 1 ? "top" : "level") +
+      Object.keys(names)
+        .map((k) => (highest[k] === f ? "T" : highest[k] > f ? "R" : "-"))
+        .join("") +
       JSON.stringify(
-        records.map((d) => [keyOf(d), d.x, d.y, d.z, !!c.changes[d.id]]),
+        records.map((d) => [
+          keyOf(d),
+          d.x,
+          d.y,
+          d.z,
+          !!c.changes[d.id],
+          d.marked,
+          d.manualId,
+        ]),
       );
     let prev = floorSets.get(cacheKey);
     const template = [],
@@ -497,11 +545,11 @@ export function buildPlaza(p, c) {
       }
     };
     for (const k of Object.keys(names)) {
-      if (!devices.some((e) => e.system === k) && k !== "storm") continue;
+      if (!(highest[k] >= f)) continue;
       const [x, z] = roots[k];
       addSeg(
         [x, 0, z],
-        [x, f === c.floors - 1 ? (k === "storm" ? 0.42 : bands[k]) * h : h, z],
+        [x, f === highest[k] ? (k === "storm" ? 0.42 : bands[k]) * h : h, z],
         k,
         k + " riser",
       );
@@ -515,10 +563,13 @@ export function buildPlaza(p, c) {
         panel = k === "electrical" || k === "data";
       const a = [x, y0, z],
         e = core ? a : [d.x, d.y, d.z].map(round);
-      let issue = "",
+      let reason = core
+          ? "Vertical connection to the level distribution point."
+          : "Direct orthogonal run at the service elevation.",
+        issue = "",
         path;
       if (prev) {
-        ({ path, issue } = prev[template.length]);
+        ({ path, issue, reason } = prev[template.length]);
       } else if (core) {
         path = [a];
       } else {
@@ -582,6 +633,7 @@ export function buildPlaza(p, c) {
           };
         };
         let best = evaluate(paths[0]);
+        const directIssue = best.problem;
         if (best.problem) {
           for (let o of obs) {
             if (!best.problem.endsWith(" " + o.id)) continue;
@@ -697,13 +749,20 @@ export function buildPlaza(p, c) {
           e[0] = u;
           e[2] = v;
         }
+        if (directIssue)
+          reason = best.problem
+            ? "No clear path in the tested alternatives. Initial check — " +
+              directIssue
+            : "Changed the approach to avoid " +
+              directIssue.toLowerCase() +
+              ".";
         path = best.pts;
         issue = best.problem;
       }
       if (!prev)
         for (let s = 1; s < path.length; s++)
           addSeg(path[s - 1], path[s], k, id.slice(id.indexOf("-") + 1));
-      template.push({ path, issue });
+      template.push({ path, issue, reason });
       if (path.length < 2 && !core) issue = "Coincident endpoints";
       if (
         !core &&
@@ -735,6 +794,16 @@ export function buildPlaza(p, c) {
               radius[k] + c.clear
             )
               issue = "Riser obstruction L" + (level + 1) + " " + o.id;
+      if (!core && room !== "ROOF" && c.changes[id]) {
+        const zone = plate.rooms.find((r) => r.id === room);
+        if (
+          endpoint[0] < zone.x ||
+          endpoint[2] < zone.z ||
+          endpoint[0] > zone.x + zone.w ||
+          endpoint[2] > zone.z + zone.d
+        )
+          issue = [issue, "Outside assigned room"].filter(Boolean).join(" · ");
+      }
       let length = 0;
       for (let i = 1; i < branch.length; i++)
         length += len(branch[i], branch[i - 1]);
@@ -758,7 +827,19 @@ export function buildPlaza(p, c) {
         room,
         kind,
         circuit,
-        source: c.changes[id] ? "Manual" : d.marked ? "Drawing" : "Proposed",
+        manualId: d.manualId,
+        reason,
+        basis: c.changes[id]
+          ? "Moved by user"
+          : core
+            ? "Required by floor devices"
+            : d.basis || "Specified roof count",
+        source:
+          c.changes[id] || d.manualId
+            ? "Manual"
+            : d.marked
+              ? "Drawing"
+              : "Proposed",
         pts: branch,
         endpoint,
         issue,
@@ -787,7 +868,9 @@ export function buildPlaza(p, c) {
     };
     cost += quantity * c.rates[system];
   }
-  return { routes, totals, cost, study: study(routes, c, cost) };
+  const analysis = study(routes, c, cost);
+  const network = traceNetwork(routes, c, roots);
+  return { routes, totals, cost, study: analysis, network };
 }
 
 // Compare complete rebuilds so changes in shared lengths and obstructions count.

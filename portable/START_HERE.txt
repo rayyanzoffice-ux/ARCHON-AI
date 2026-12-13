@@ -1,39 +1,44 @@
-ARCHON AI 1.0  |  Offline planning prototype
+ARCHON 2.0   |   Coordination prototype
 
-Extract this folder. Open ARCHON.html in Chrome or Edge with WebGL 2.
-The optional unsigned x64 launcher and batch file open the same page.
+Extract the ZIP and open ARCHON.html in Chrome or Edge with WebGL 2.
+Keep the other files for examples and license notices.
 
-FASTEST DEMO
-Choose Arcade · routed example. The included four-level concept uses
-340 routes. Filter by floor, select Electrical and search for Switch.
-Select one to see linked lights. Open Engineering review or compare
-core positions. Export Excel to see individual conductors and the
-Placement column on Endpoints. Close Plaza to return to Model.
+FIRST LOOK
+1. Choose Arcade · marked points. The 18 m sheet repeats on four levels.
+   The first view is Level 1 cold water. Each circle is a terminal.
+   The square is the port. Select a line or schedule row.
+2. Follow FROM and TO, check the placement basis and inspect the profile.
+   A shared portion is part of the full path used by other connections.
+   Material share divides shared pipe or duct lengths among those paths.
+   Wire and data quantities are counted independently per radial run.
+3. Use Inspect > Move port or Set service port. Review calculated changes
+   before applying. Port placement is independent for each service.
+4. Choose Electrical. The office light has no marked switch. Use Inspect
+   > + Switch, then click inside R2. Look at the impact before applying.
+   The count should drop from four warnings to three. Undo to restore.
+5. Select 3D view to orbit, or choose All floors. Combined services are
+   available for visual coordination. Save SVG exports the visible sheet.
+   Export > XLSX includes all floors, individual paths, segments and ports.
 
-FROM YOUR OWN DRAWING
-1. Choose Import drawing. Try Arcade.png or Arcade.pdf. The full
-   sheet width is 18 m. For Study-12m.png enter 13.0125 m. Both
-   Plaza sheets use 40 m. Always include the margins.
-2. Check highlighted rooms and amber wall gaps. Correct labels and
-   fixture types, ignore false matches, or click a numbered point
-   and then a new position. Choose a point type to add one.
-3. Confirm scale, then open Model for a furnished concept. Reference
-   image samples finishes. Materials & scale includes roof options.
-   Exterior concept and Export > PNG save an illustration.
-4. Design all services proposes a residential network. Use Systems
-   to inspect clashes, alternatives and edits. Review compares costs.
-5. For commercial work choose Plaza. Floors repeat by default.
-   Use Level drawings for aligned replacements. Check core, rooms,
-   fixture counts, rates and service assumptions.
-6. Save each workspace separately. Open Arcade-model.json from the
-   project menu. Open Arcade-plaza.json from within Plaza.
+YOUR DRAWING
+Use Import drawing. Arcade.png and Arcade.pdf have an 18 m full width.
+Study-12m.png uses 13.0125 m and the Plaza sheets use 40 m. Check labels,
+scale and positions before choosing Confirm & coordinate marked points.
+New sheets start with one floor. An empty list means no devices were
+identified for this service. Add points, enter counts, or deliberately
+enable estimates under Design basis. Check the generated assumptions.
+Use Building & rates for levels, fallback core, clearances and prices.
+Level drawings may replace a repeated sheet with an aligned sheet.
 
-Assistant accepts typed keywords. Local speech needs browser support
-and a local language pack. Camera mode tracks broad movements.
-No microphone or camera is required. Stop camera mode with its banner.
+SAVING
+Save project within Coordination for a standalone coordination file.
+Open Arcade-plaza.json here. For your current drawing, close Coordination
+and save the model to include its settings. The Projects menu opens
+Arcade-model.json. The residential editor remains a separate sketch tool.
+Market Square is a generated stress test. Its counts are assumptions.
 
-SCOPE
-Use trusted drawings. Check every suggestion. Project files can include
-source drawings. Save before changing projects. Estimates use sample rates.
-A clear report is limited to the checks described in the application.
-Obtain qualified design review before purchasing materials or building.
+LIMITS
+Trusted files only. Drawing labels approximate positions. Verify the
+source sheet, service entries, floor alignment and every penetration.
+Switch links are logical. No certified sizing or code checks. Prices are
+samples. A connected route can still be infeasible. All flags need review.

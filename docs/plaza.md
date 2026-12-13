@@ -1,3 +1,7 @@
+## 2.0 · Drawing-led coordination
+
+See the [coordination guide](coordination.md) for service sheets, manual placement, shared material accounting and updated defaults. Earlier examples and test results below describe previous releases.
+
 # Multi-floor coordination
 
 Open ARCHON.html and choose **Plaza · multi-floor** in Model to inspect Market Square. For a new building use **Import drawing** and set the width of the entire sheet including its margins. Select **Confirm & open plaza**. Both Plaza-Shops.png and Plaza-Offices.png use a 40 m width. Check the scale against a known dimension before using any quantity.

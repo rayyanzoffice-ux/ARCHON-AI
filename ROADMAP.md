@@ -1,3 +1,7 @@
+## 2.0 · Drawing-led coordination
+
+See the [coordination guide](docs/coordination.md) for service sheets, manual placement, shared material accounting and updated defaults. Earlier examples and test results below describe previous releases.
+
 # ARCHON 1.0 · Prototype release checklist
 
 The competition prototype is packaged for offline Windows use. Evidence comes from synthetic examples and controlled tests. No competition submission or eligibility decision is included.

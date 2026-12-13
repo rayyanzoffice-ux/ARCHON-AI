@@ -27,15 +27,15 @@ with sync_playwright() as pw:
  project=json.loads(d.value.path().read_text())['p']
  assert project['w']==18 and len(project['blocks'])==1
  assert sum(len(r['anchors']) for r in project['rooms'])==9
- (root/'portable'/'Arcade-model.json').write_text(d.value.path().read_text())
- t.click('[data-a=plaza]')
+ (root/'evidence'/'import-model.json').write_text(d.value.path().read_text())
+ t.click('[data-a=plazaMap]')
  t.wait_for_selector('#plbottom')
  t.click('[data-p=compare]')
  print('Core comparison',t.inner_text('#plmodal'),flush=True)
  if t.locator('[data-p="core/0"]').count():t.click('[data-p="core/0"]')
  else:t.click('[data-p=cancel]')
  with t.expect_download() as d:t.click('[data-p=save]')
- d.value.save_as(root/'portable'/'Arcade-plaza.json')
+ d.value.save_as(root/'evidence'/'import-coordination.json')
  t.screenshot(path=root/'evidence'/'arcade-routes.png')
  t.click('[data-p=export]')
  with t.expect_download(timeout=60000) as dl:t.click('[data-p="download/xlsx"]')
@@ -44,14 +44,14 @@ with sync_playwright() as pw:
  wb=openpyxl.load_workbook(root/'evidence'/'Arcade.xlsx',read_only=True)
  rows=list(wb['Endpoints'].values)[1:]
  actual=[row for row in rows if row[-1]=='Drawing']
- assert len(actual)==64,len(actual)
- assert all(row[10]=='No flag' for row in rows)
+ assert len(actual)==16,len(actual)
+ assert len(rows)==18 and [row[10] for row in rows if row[10]!='No flag']==['Missing switch']
  for mark in project['marks']:
   if mark['kind']=='Column':continue
   assert any(row[1]==1 and row[4].startswith(mark['kind']) and abs(row[6]-mark['x'])<.001 and abs(row[8]-mark['z'])<.001 for row in actual),mark
  print('PASS',len(rows),'routes',len(actual),'drawing connections',sum(row[10]!='No flag' for row in rows),'review flags')
  t.click('[data-p=exit]')
- t.click('[data-a=arcade]');assert '340 paths' in t.inner_text('#plbottom');t.click('[data-p=exit]')
+ t.click('[data-a=arcade]');assert '72 paths' in t.inner_text('#plbottom');t.click('[data-p=exit]')
  t.click('[data-a=settings]');t.select_option('#roofType','Terrace');t.click('[data-a=set]');t.click('[data-a=facade]');t.wait_for_timeout(400);t.screenshot(path=root/'evidence'/'terrace.png')
  t.click('[data-a=settings]');t.select_option('#roofType','Gable');t.click('[data-a=set]');t.wait_for_timeout(350);t.screenshot(path=root/'evidence'/'gable.png')
  t.click('[data-a=assistant]');t.fill('#query','top view');t.press('#query','Enter')

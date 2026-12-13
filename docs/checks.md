@@ -1,3 +1,7 @@
+## 2.0 · Drawing-led coordination
+
+See the [coordination guide](coordination.md) for service sheets, manual placement, shared material accounting and updated defaults. Earlier examples and test results below describe previous releases.
+
 # Prototype 1.0 verification
 
 Offline browser tests ran with Chromium and software WebGL. The test plans are original examples. They are unsuitable for measuring accuracy on unseen drawings.

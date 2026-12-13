@@ -1,0 +1,33 @@
+model Offline studio · Concept only
+  /   32.40 m · PKR 11,020 sample
+Quantities
+Assistant []
+systems Offline studio · Concept only
+  /   32.40 m · PKR 11,020 sample
+Quantities
+Assistant []
+options Offline studio · Concept only
+  /   32.40 m · PKR 11,020 sample
+Quantities
+Assistant []
+review Offline studio · Concept only
+  /   29.40 m · PKR 9,740 sample
+Quantities
+Assistant []
+plan Offline studio · Concept only
+  /   8.00 m · PKR 3,200 sample
+Quantities
+Assistant []
+model1366 Offline studio · Concept only
+  /   29.40 m · PKR 9,740 sample
+Quantities
+Assistant []
+model1920 Offline studio · Concept only
+  /   29.40 m · PKR 9,740 sample
+Quantities
+Assistant []
+model2560 Offline studio · Concept only
+  /   29.40 m · PKR 9,740 sample
+Quantities
+Assistant []
+Offline studio journey passed

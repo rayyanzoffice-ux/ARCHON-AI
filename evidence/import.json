@@ -1,0 +1,110 @@
+{
+  "Study-12m.png": {
+    "walls": 12,
+    "rooms": 4,
+    "notes": "12 wall candidates, 4 rectangular rooms. 1 irregular areas skipped. Verify full image width, openings and room uses.",
+    "first": {
+      "id": "W1",
+      "kind": "wall",
+      "solid": false,
+      "x": 0.4669,
+      "z": 0.4669,
+      "X": 11.5331,
+      "Z": 0.4669,
+      "t": 0.1499
+    }
+  },
+  "plan.jpg": {
+    "walls": 5,
+    "rooms": 2,
+    "notes": "5 wall candidates, 2 rectangular rooms. Verify full image width, openings and room uses.",
+    "first": {
+      "id": "W1",
+      "kind": "wall",
+      "solid": false,
+      "x": 0.68,
+      "z": 0.68,
+      "X": 11.34,
+      "Z": 0.68,
+      "t": 0.16
+    }
+  },
+  "plan.svg": {
+    "walls": 5,
+    "rooms": 2,
+    "notes": "5 wall candidates, 2 rectangular rooms. Verify full image width, openings and room uses.",
+    "first": {
+      "id": "W1",
+      "kind": "wall",
+      "solid": false,
+      "x": 0.6,
+      "z": 0.6,
+      "X": 11.4,
+      "Z": 0.6,
+      "t": 0.1543
+    }
+  },
+  "plan.dxf": {
+    "walls": 5,
+    "rooms": 2,
+    "notes": "DXF orthogonal strokes only. 0.15 m initial thickness. 5 wall candidates, 2 rectangular rooms. Verify full image width, openings and room uses.",
+    "first": {
+      "id": "W1",
+      "kind": "wall",
+      "solid": false,
+      "x": 0.0214,
+      "z": 0.0214,
+      "X": 11.9786,
+      "Z": 0.0214,
+      "t": 0.15
+    }
+  },
+  "plan.pdf": {
+    "walls": 5,
+    "rooms": 2,
+    "notes": "PDF page 1. 5 wall candidates, 2 rectangular rooms. Verify full image width, openings and room uses.",
+    "first": {
+      "id": "W1",
+      "kind": "wall",
+      "solid": false,
+      "x": 0.6,
+      "z": 0.6,
+      "X": 11.4,
+      "Z": 0.6,
+      "t": 0.1543
+    }
+  },
+  "plan-blur.png": {
+    "walls": 5,
+    "rooms": 2,
+    "notes": "5 wall candidates, 2 rectangular rooms. Verify full image width, openings and room uses.",
+    "first": {
+      "id": "W1",
+      "kind": "wall",
+      "solid": false,
+      "x": 0.68,
+      "z": 0.68,
+      "X": 11.34,
+      "Z": 0.68,
+      "t": 0.16
+    }
+  },
+  "empty.png": {
+    "walls": 0,
+    "rooms": 0,
+    "notes": "No clear walls. Trace manually. Verify full image width, openings and room uses.",
+    "first": null
+  },
+  "bad.png": {
+    "error": "The source image cannot be decoded."
+  },
+  "bad.ifc": {
+    "error": "Use PNG, JPEG, SVG, PDF or ASCII DXF."
+  },
+  "bad.pdf": {
+    "error": "Invalid PDF structure."
+  },
+  "bad.dxf": {
+    "error": "Expected 1\u201310,000 orthogonal LINE / LWPOLYLINE segments in an ASCII DXF."
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "runtime": "v24.24.0",
+  "platform": "linux",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "method": "Median of 11 trials in milliseconds. Sequential demo conflict correction, including validation of all returned options. No rendering.",
+  "checks": [
+    "3D distance, collinear compression and one bend",
+    "Factors are optional and measured per metre",
+    "Missing price is not a zero",
+    "AABB false positive rejected at a diagonal corner",
+    "Thin object on a long diagonal",
+    "Distance to a rounded corner of the swept volume",
+    "Clearance, exact configured gap, direct hit",
+    "One clash per crossed pair, including cable overhead",
+    "Same-system tee is a junction; extra source constitutes second component",
+    "Coincident routes clash",
+    "Double back is invalid",
+    "Permitted vs blocked diagonal wall",
+    "Invalid elevations and disconnected endpoints",
+    "Drain grade and impossible fall",
+    "Locked route and trapped endpoint",
+    "Vertical bypass of full-width beam",
+    "A* through opposing baffles",
+    "Impassable solid barrier",
+    "Deliberate review: baseline may already be shortest",
+    "Alternative paths distinct, sorted, bounded and sensitive to priorities",
+    "Judge adds a new column on a corrected run",
+    "Seeded property test: segment vs box against 100 independent scalar minimizations"
+  ],
+  "results": [
+    {
+      "project": "House 07",
+      "before": {
+        "length": 32.400000000000006,
+        "bends": 4,
+        "material": 7780,
+        "labour": 3240,
+        "cost": 11020,
+        "carbon": null,
+        "clashes": 1,
+        "clearRuns": 1
+      },
+      "after": {
+        "length": 29.400000000000002,
+        "bends": 3,
+        "material": 6800,
+        "labour": 2940,
+        "cost": 9740,
+        "carbon": null,
+        "clashes": 0,
+        "clearRuns": 2
+      },
+      "changes": [
+        [
+          "P1",
+          3
+        ]
+      ],
+      "ms": 1.587081000000012
+    },
+    {
+      "project": "5 Marla Residence",
+      "before": {
+        "length": 30.452448644418688,
+        "bends": 3,
+        "material": 8085.979457767475,
+        "labour": 3045.2448644418687,
+        "cost": 11131.224322209344,
+        "carbon": null,
+        "clashes": 1,
+        "clearRuns": 2
+      },
+      "after": {
+        "length": 30.452448644418688,
+        "bends": 3,
+        "material": 8085.979457767475,
+        "labour": 3045.2448644418687,
+        "cost": 11131.224322209344,
+        "carbon": null,
+        "clashes": 0,
+        "clearRuns": 3
+      },
+      "changes": [
+        [
+          "P1",
+          3
+        ]
+      ],
+      "ms": 1.5544519999999977
+    },
+    {
+      "project": "Coordination Lab",
+      "before": {
+        "length": 59.85240746687232,
+        "bends": 7,
+        "material": 18720.962986748924,
+        "labour": 5985.240746687231,
+        "cost": 24706.203733436156,
+        "carbon": null,
+        "clashes": 6,
+        "clearRuns": 0
+      },
+      "after": {
+        "length": 46.856330847143155,
+        "bends": 6,
+        "material": 15792.132338857264,
+        "labour": 4685.633084714316,
+        "cost": 20477.76542357158,
+        "carbon": null,
+        "clashes": 2,
+        "clearRuns": 3
+      },
+      "changes": [
+        [
+          "P1",
+          3
+        ],
+        [
+          "E1",
+          3
+        ],
+        [
+          "D1",
+          3
+        ],
+        [
+          "N1",
+          "no candidate"
+        ],
+        [
+          "V1",
+          "locked"
+        ]
+      ],
+      "ms": 5.937603999999993
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+node_modules/
+.env
+*.tmp
+__pycache__/
+*.webm
+*.pdb

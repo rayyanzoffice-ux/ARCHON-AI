@@ -678,3 +678,15 @@ dialog::backdrop {
     width: 164px;
   }
 }
+dialog:has(.readgrid){width:min(1050px,95vw)}
+.readgrid{display:grid;grid-template-columns:1.8fr 1fr;gap:20px}
+.findings{max-height:43vh;overflow:auto;padding:0 12px 8px 0}
+.findings label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}
+.findings select{width:48%;margin:0}
+#sheet svg{background:white;width:100%;height:36vh;cursor:crosshair;display:block}
+#sheet text{font:bold .18px Arial;fill:#006056}
+#sheet g{cursor:pointer}
+@media(max-width:720px){.readgrid{display:block}.findings{max-height:27vh}}
+#motionStop{position:fixed;z-index:1000;top:72px;left:50%;transform:translateX(-50%);background:#8a3023;color:white;box-shadow:0 5px 15px #16192220}
+#inputStatus{display:block;margin:8px 0 0;line-height:1.5}
+#ask{margin-bottom:10px}

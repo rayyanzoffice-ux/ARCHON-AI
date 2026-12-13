@@ -78,7 +78,15 @@ const serves = (system, r) =>
   (["water", "drain"].includes(system)
     ? ["bath", "kitchen", "utility"].includes(r.kind)
     : system === "data"
-      ? ["living", "bedroom", "dining", "utility"].includes(r.kind)
+      ? [
+          "living",
+          "bedroom",
+          "dining",
+          "utility",
+          "shop",
+          "office",
+          "lobby",
+        ].includes(r.kind)
       : true);
 function bendPath(a, b, xFirst) {
   const mid = xFirst ? [b[0], a[1], a[2]] : [a[0], a[1], b[2]];
@@ -117,7 +125,23 @@ export function design(p, side = "West", weights = [35, 40, 20, 5]) {
   for (const [system, [radius, height, fx, fz, label]] of Object.entries(
     services,
   )) {
-    const targets = p.rooms.filter((r) => serves(system, r));
+    const types = {
+      water: ["WC", "Basin", "Shower"],
+      drain: ["WC", "Basin", "Shower", "Floor drain"],
+      electrical: [
+        "Socket",
+        "Light",
+        "Switch",
+        "AC feed",
+        "Detector",
+        "Appliance",
+      ],
+      air: ["Vent"],
+      data: ["Data port"],
+    };
+    const pins = (r) =>
+      (r.anchors || []).filter((a) => types[system].includes(a.kind));
+    const targets = p.rooms.filter((r) => serves(system, r) || pins(r).length);
     if (!targets.length) {
       missing.push(system + " · no applicable room");
       continue;
@@ -151,10 +175,13 @@ export function design(p, side = "West", weights = [35, 40, 20, 5]) {
       skipped.push(system);
       continue;
     }
-    const todo = targets.map((r) => ({
-      room: r.id,
-      point: [r.x + r.w * fx, y, r.z + r.d * fz],
-    }));
+    const todo = targets.flatMap((r) => {
+      const anchors = pins(r);
+      return (anchors.length ? anchors : [{ u: fx, v: fz }]).map((a) => ({
+        room: r.id,
+        point: [r.x + r.w * a.u, y, r.z + r.d * a.v],
+      }));
+    });
     while (todo.length) {
       const pairs = todo
         .flatMap((t) => nodes.map((a) => ({ a, t, d: distance(a, t.point) })))

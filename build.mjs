@@ -8,6 +8,22 @@ let font = read(
 const out = await build({
   entryPoints: ["app/main.js"],
   bundle: true,
+  define: {
+    OCR_CORE: JSON.stringify(
+      read(
+        "node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js",
+        "utf8",
+      ),
+    ),
+    OCR_WORKER: JSON.stringify(
+      read("node_modules/tesseract.js/dist/worker.min.js", "utf8"),
+    ),
+    OCR_DATA: JSON.stringify(
+      read(
+        "node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz",
+      ).toString("base64"),
+    ),
+  },
   write: false,
   format: "iife",
   minify: true,

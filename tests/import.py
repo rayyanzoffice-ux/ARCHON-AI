@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     results={}
     for f in [root/'demo-projects/Study-12m.png',*(out/('plan.'+ext) for ext in ('jpg','svg','dxf','pdf')),out/'plan-blur.png',out/'empty.png',out/'bad.png',out/'bad.ifc',out/'bad.pdf',out/'bad.dxf']:
         page.locator('input').set_input_files(f)
-        res=page.evaluate("""async()=>{try{let {walls,rooms,notes}=await reader.recognize(document.querySelector('input').files[0]);return {walls:walls.length,rooms:rooms.length,notes,first:walls[0]}}catch(e){return {error:e.message}}}""")
+        res=page.evaluate("""async()=>{try{let {walls,rooms,notes}=await reader.recognize(document.querySelector('input').files[0]);return {openings:walls.filter(w=>w.opening).length,walls:walls.length,rooms:rooms.length,notes,first:walls[0]}}catch(e){return {error:e.message}}}""")
         print(f.name,res)
         results[f.name]=res
     browser.close()
@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         elif name.startswith('empty'): assert res['walls']==0
         elif name.startswith('plan'): assert (res['walls'],res['rooms'])==(5,2)
         else:
-            assert (res['walls'],res['rooms'])==(12,5)
+            assert (res['walls']-res['openings'],res['rooms'])==(12,5) and res['openings']==1
             first=res['first']
             assert abs((first['X']-first['x'])*13.0125/12-12)<.001
             assert abs(first['t']*13.0125/12-13/80)<.001

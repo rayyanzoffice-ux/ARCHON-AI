@@ -234,6 +234,7 @@ function schedule(p, c, r) {
     "Full path m",
     "Review",
     "Conductors along the same path",
+    "Placement",
   ];
   const routeRows = rows.map((x, i) => [
     String(x.id),
@@ -246,6 +247,7 @@ function schedule(p, c, r) {
     x.length,
     String(x.issue || "No flag"),
     conductors[i],
+    x.source,
   ]);
   return {
     Project: [

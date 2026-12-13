@@ -342,6 +342,60 @@ export function build(p) {
       "stone",
     );
     box(0, H + 0.24, 0, w + 0.16, 0.09, d + 0.16, p.color);
+    const finish = p.style?.tones[5] || 0x485252;
+    if (p.roofType === "Gable") {
+      const slope = 0.34,
+        L = (d / 2 + 0.38) / cos(slope);
+      for (const side of [-1, 1]) {
+        box(
+          0,
+          H + 0.36 + (L * sin(slope)) / 2,
+          (side * (d / 2 + 0.38)) / 2,
+          w + 0.85,
+          0.13,
+          L,
+          finish,
+          "stone",
+          [side * slope, 0, 0],
+        );
+        for (let i = -w / 2; i <= w / 2; i += 0.52)
+          box(
+            i,
+            H + 0.435 + (L * sin(slope)) / 2,
+            (side * (d / 2 + 0.38)) / 2,
+            0.035,
+            0.045,
+            L,
+            smoke,
+            "mat",
+            [side * slope, 0, 0],
+          );
+      }
+      for (let j = 0; j < 40; j++) {
+        const pitch = (L * sin(slope)) / 40;
+        box(
+          0,
+          H + 0.29 + pitch * (j + 0.5),
+          0,
+          w,
+          pitch + 0.002,
+          d * (1 - j / 40),
+          p.color,
+        );
+      }
+    } else if (p.roofType === "Terrace") {
+      for (const side of [-1, 1]) {
+        box(0, H + 0.54, (side * d) / 2, w + 0.12, 0.54, 0.12, p.color);
+        box((side * w) / 2, H + 0.54, 0, 0.12, 0.54, d, p.color);
+      }
+      for (let i = 0; i < 4; i++)
+        pot(-w * 0.34 + i * w * 0.22, H + 0.29, d * 0.31, 0.21);
+      for (const i of [-1, 1])
+        for (const j of [-1, 1])
+          box(i * w * 0.15, H + 1.35, j * d * 0.14, 0.09, 2.12, 0.09, smoke);
+      for (let i = -8; i <= 8; i++)
+        box(i * w * 0.021, H + 2.45, 0, 0.08, 0.14, d * 0.34, oak, "oak");
+    }
     for (let i = -w * 0.45; i < w * 0.45; i += 0.19)
       box(i, H + 0.05, d / 2 + 0.33, 0.092, 0.095, 0.19, oak, "oak");
     flush();
@@ -882,7 +936,112 @@ export function build(p) {
       }
       if (kind === "living") lounge(w / scale, d / scale);
       if (kind === "kitchen") cook(w / scale, d / scale);
-      if (kind === "bath") bathroom(w / scale, d / scale);
+      const pins = room.anchors || [];
+      if (
+        kind === "bath" &&
+        !pins.some((a) => ["WC", "Shower", "Basin"].includes(a.kind))
+      )
+        bathroom(w / scale, d / scale);
+      if (kind === "office" || kind === "shop") {
+        const n = Math.max(1, Math.min(6, Math.floor(w / 2.2)));
+        for (let j = 0; j < n; j++) {
+          const u = w * ((j + 0.5) / n - 0.5);
+          if (kind === "office") {
+            table(u, 0, Math.min((w / n) * 0.8, 1.65), 0.74, 0.76, oak);
+            box(u, 1.08, 0.13, 0.62, 0.37, 0.052, smoke);
+            box(u, 0.87, 0.13, 0.08, 0.22, 0.07, smoke);
+            box(u, 0.46, -0.68, 0.53, 0.1, 0.45, beige, "weave");
+            box(u, 0.73, -0.91, 0.53, 0.51, 0.085, beige, "weave");
+            disk(u, 0.23, -0.68, 0.048, 0.45, smoke);
+          } else {
+            box(
+              u,
+              1,
+              -d / 2 + 0.13,
+              Math.min(1.75, (w / n) * 0.89),
+              2,
+              0.09,
+              smoke,
+            );
+            for (let k = 0; k < 5; k++) {
+              box(
+                u,
+                0.2 + k * 0.4,
+                -d / 2 + 0.32,
+                Math.min(1.8, (w / n) * 0.9),
+                0.045,
+                0.45,
+                oak,
+                "oak",
+              );
+              for (let i = -2; i <= 2; i++)
+                box(
+                  u + i * 0.27,
+                  0.36 + k * 0.4,
+                  -d / 2 + 0.3,
+                  0.22,
+                  0.27,
+                  0.25,
+                  [beige, oak, smoke, milk][(k + i + 2) % 4],
+                );
+            }
+          }
+        }
+        if (kind === "shop")
+          table(0, 0.16 * d, Math.min(w * 0.48, 3), 0.82, 0.96, beige, true);
+        pot(w * 0.38, 0, d * 0.35, 0.19);
+      }
+      if (kind === "stairs") {
+        const n = 18,
+          span = d * 0.88;
+        for (let j = 0; j < n; j++)
+          box(
+            0,
+            (H * (j + 1)) / n - 0.07,
+            span * ((j + 0.5) / n - 0.5),
+            Math.min(w * 0.78, 1.45),
+            0.14,
+            span / n + 0.01,
+            oak,
+            "oak",
+          );
+        for (const side of [-1, 1]) {
+          const x = side * Math.min(w * 0.39, 0.725);
+          line(x, 0.87, -span / 2, x, H + 0.87, span / 2, 0.035, smoke);
+          for (let j = 0; j < n; j += 2)
+            disk(
+              x,
+              (H * (j + 1)) / n + 0.42,
+              span * ((j + 0.5) / n - 0.5),
+              0.019,
+              0.86,
+              smoke,
+            );
+        }
+      }
+      for (const a of pins) {
+        place(x + a.u * w, 0, z + a.v * d);
+        if (a.kind === "WC") {
+          box(0, 0.42, -0.25, 0.42, 0.83, 0.17, milk);
+          ball(0, 0.29, 0.01, 0.244, milk, 0.72, 1.32);
+          disk(0, 0.46, 0.03, 0.19, 0.035, 0xbdd0d1);
+        } else if (a.kind === "Basin") {
+          box(0, 0.39, 0, 0.65, 0.78, 0.48, oak, "oak");
+          box(0, 0.82, 0, 0.69, 0.08, 0.52, milk);
+          ball(0, 0.86, 0, 0.22, 0xb0d1d4, 0.1, 0.72);
+          disk(0, 0.97, -0.19, 0.021, 0.24, smoke);
+        } else if (a.kind === "Shower") {
+          box(0, 0.04, 0, 0.96, 0.08, 0.96, milk);
+          box(0.47, 1, 0, 0.02, 2, 0.96, 0x99cece, "glass");
+          disk(0, 1, -0.44, 0.02, 2, smoke);
+          disk(0, 2, -0.34, 0.13, 0.04, smoke);
+        } else if (a.kind === "Light")
+          disk(0, H - 0.11, 0, 0.17, 0.08, 0xffe1a8, "light");
+        else if (a.kind === "Floor drain") disk(0, 0.03, 0, 0.09, 0.02, smoke);
+        else
+          box(0, a.kind === "Switch" ? 1.2 : 0.36, 0, 0.15, 0.13, 0.07, smoke);
+      }
+      place(x + w / 2, 0, z + d / 2, 0, scale);
       if (kind === "dining") dining(0, 0);
       if (kind === "garden") garden(w / scale, d / scale);
       if (kind === "garage" || kind === "utility")

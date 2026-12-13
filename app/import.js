@@ -1,3 +1,4 @@
+import { bridge, identify } from "./readMarks.js";
 import { firstPage } from "./reader/pdf.js";
 
 const round = (x) => Math.round(10000 * x) / 10000;
@@ -82,11 +83,15 @@ function dxf(text) {
     ctx.lineTo(((X - x0) * c.width) / w, ((y1 - Y) * c.height) / h);
   }
   ctx.stroke();
+  const unit = text.match(/\$INSUNITS\s+70\s+(\d+)/);
+  const factor =
+    unit && { 1: 0.0254, 2: 0.3048, 4: 0.001, 5: 0.01, 6: 1 }[unit[1]];
+  if (factor && w * factor >= 1 && w * factor <= 200) c.realWidth = w * factor;
   return c;
 }
 
-async function drawing(file, ext) {
-  if (ext === "pdf") return firstPage(file, canvasFor);
+async function drawing(file, ext, pageNo) {
+  if (ext === "pdf") return firstPage(file, canvasFor, pageNo);
   if (ext === "dxf") return dxf(await file.text());
   if (!["png", "jpg", "jpeg", "svg"].includes(ext))
     err("Use PNG, JPEG, SVG, PDF or ASCII DXF.");
@@ -293,11 +298,11 @@ function spaces(lines, w, h, u) {
   return { rooms, skipped, irregular };
 }
 
-export async function recognize(file) {
+export async function recognize(file, pageNo = 1) {
   if (!file?.size || file.size > 20 * 1024 * 1024)
     err("Choose a nonempty drawing up to 20 MB.");
   const ext = file.name.split(".").pop().toLowerCase();
-  const c = await drawing(file, ext);
+  const c = await drawing(file, ext, pageNo);
   const ink = inkMask(c),
     w = c.width,
     h = c.height,
@@ -317,10 +322,32 @@ export async function recognize(file) {
     Z: round(Z * u),
     t: ext === "dxf" ? 0.15 : round(t * u),
   }));
-  const { rooms, skipped, irregular } = spaces(lines, w, h, u);
+  const openings = bridge(lines, w, h);
+  const { rooms, skipped, irregular } = spaces(
+    [...lines, ...openings.map((x) => x.line)],
+    w,
+    h,
+    u,
+  );
+  for (const {
+    line: [x, z, X, Z, t],
+    kind,
+  } of openings)
+    walls.push({
+      id: "W" + (walls.length + 1),
+      kind,
+      x: x * u,
+      z: z * u,
+      X: X * u,
+      Z: Z * u,
+      t: t * u,
+      solid: false,
+      opening: true,
+    });
+  const features = await identify(c, ink, lines, rooms, u);
   const format =
     ext === "pdf"
-      ? "PDF page 1. "
+      ? "PDF page " + pageNo + ". "
       : ext === "dxf"
         ? "DXF orthogonal strokes only. 0.15 m initial thickness. "
         : "";
@@ -333,6 +360,9 @@ export async function recognize(file) {
       (skipped ? skipped + " irregular areas skipped. " : "")
     : "No clear walls. Trace manually. ";
   return {
+    ...features,
+    pageNo,
+    pages: c.pageCount || 1,
     w: 12,
     d: round(u * h),
     walls,

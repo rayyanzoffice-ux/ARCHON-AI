@@ -1,15 +1,39 @@
-0.4.0 — Model > Plaza > Engineering review. Select switches to see associated lights. Compare core positions to test costs and route flags. Export Excel for six new study sheets. All values are conceptual.
+ARCHON AI 1.0  |  Offline planning prototype
 
-NEW IN 0.3 · Open ARCHON.html and choose Plaza · multi-floor in Model. For the included Plaza-Shops.png use Import drawing, 40 m sheet width and Confirm & open plaza. Use Level drawings to add Plaza-Offices.png. Review room uses and counts. Export Excel to see each conductor. Concept only. Verify with an engineer before use.
+Extract this folder. Open ARCHON.html in Chrome or Edge with WebGL 2.
+The optional unsigned x64 launcher and batch file open the same page.
 
-NEW IN 0.2 · Import Study-12m.png, enter 13.0125 and select Confirm & design all services. Review room types and generate. Model > Reference image applies sampled colors. Exterior concept > Export > PNG saves a view.
+FASTEST DEMO
+Choose Arcade · routed example. The included four-level concept uses
+340 routes. Filter by floor, select Electrical and search for Switch.
+Select one to see linked lights. Open Engineering review or compare
+core positions. Export Excel to see individual conductors and the
+Placement column on Endpoints. Close Plaza to return to Model.
 
-ARCHON AI   |   Offline coordination studio
+FROM YOUR OWN DRAWING
+1. Choose Import drawing. Try Arcade.png or Arcade.pdf. The full
+   sheet width is 18 m. For Study-12m.png enter 13.0125 m. Both
+   Plaza sheets use 40 m. Always include the margins.
+2. Check highlighted rooms and amber wall gaps. Correct labels and
+   fixture types, ignore false matches, or click a numbered point
+   and then a new position. Choose a point type to add one.
+3. Confirm scale, then open Model for a furnished concept. Reference
+   image samples finishes. Materials & scale includes roof options.
+   Exterior concept and Export > PNG save an illustration.
+4. Design all services proposes a residential network. Use Systems
+   to inspect clashes, alternatives and edits. Review compares costs.
+5. For commercial work choose Plaza. Floors repeat by default.
+   Use Level drawings for aligned replacements. Check core, rooms,
+   fixture counts, rates and service assumptions.
+6. Save each workspace separately. Open Arcade-model.json from the
+   project menu. Open Arcade-plaza.json from within Plaza.
 
-1. Extract the entire ZIP. Open ARCHON.html in current Edge or Chrome with WebGL 2 enabled. Windows x64 shortcuts ARCHON.exe and Start_ARCHON.bat open that same local file in your default browser. The unsigned launcher was cross-compiled, not run on Windows. No setup or account. Close the tab to quit.
-2. House 07 opens furnished. Drag to orbit, wheel to zoom and right-drag to pan. Select Systems, Find alternate route, Apply correction, then Review. Drag either half to compare. Sample rates only.
-3. For a live change go to Systems > Add obstacle. Click opposite corners of a small rectangle across the blue run away from its ends. Return to Systems. If the route is blocked at its endpoint, move the obstacle or undo.
-4. For drawing import, choose Study-12m.png and confirm 13.0125 m for the full image including margins. Inspect and edit the detected shapes. The drawing has no services. Draw a water line with two clicks, then a beam across it with two opposite corners. Select Systems. Switch demos from the project name at the top left.
-5. Ctrl+S saves JSON. Reopen via project name > Open JSON. Save before switching projects or refreshing. Ctrl+Z and Ctrl+Y undo and redo. Presentation notes are in Presenter.md.
+Assistant accepts typed keywords. Local speech needs browser support
+and a local language pack. Camera mode tracks broad movements.
+No microphone or camera is required. Stop camera mode with its banner.
 
-For concept review only. Confirm dimensions, penetrations, service locations, prices and installation requirements with qualified professionals. The examples contain deliberate clashes.
+SCOPE
+Use trusted drawings. Check every suggestion. Project files can include
+source drawings. Save before changing projects. Estimates use sample rates.
+A clear report is limited to the checks described in the application.
+Obtain qualified design review before purchasing materials or building.

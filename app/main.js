@@ -1,3 +1,5 @@
+import { mountInputs } from "./controls.js";
+import { devices, attach, within } from "./readMarks.js";
 import { plazaUI } from "./plazaUi.js";
 let launchPlaza;
 import { performanceStudy } from "./performance.js";
@@ -97,6 +99,10 @@ const $ = (s) => document.querySelector(s),
   },
   systems = Object.keys(names),
   kinds = [
+    "office",
+    "shop",
+    "stairs",
+    "lobby",
     "bedroom",
     "living",
     "kitchen",
@@ -412,11 +418,22 @@ function plan(small = false) {
     for (let [x, z] of points)
       svg += '<circle cx="' + x + '" cy="' + z + '" r=".11" fill="#00a38c"/>';
   }
+  for (const r of p.rooms)
+    for (const a of r.anchors || [])
+      svg +=
+        '<circle cx="' +
+        (r.x + r.w * a.u) +
+        '" cy="' +
+        (r.z + r.d * a.v) +
+        '" r=".1" fill="#ce7305"><title>' +
+        esc(a.kind) +
+        "</title></circle>";
   return svg + "</svg>";
 }
 function studioTools() {
   return (
     wide("plaza", "Plaza · multi-floor", "Layers", "primary") +
+    wide("arcade", "Arcade · routed example", "House") +
     wide("generate", "Design all services", "Route") +
     wide("photo", p.style ? "Change reference" : "Reference image", "Eye") +
     (p.style
@@ -990,7 +1007,7 @@ function edit(o) {
       ? kinds
       : p.blocks.includes(o)
         ? ["beam", "column"]
-        : ["wall", "glass", "door"];
+        : ["wall", "window", "glass", "door"];
   popup(
     "Edit " + o.id,
     "<p>All distances in metres. Axis Y is elevation.</p>" +
@@ -1077,17 +1094,222 @@ function pick(id) {
     render();
   } else edit(o);
 }
+let lastDrawing;
 function scale() {
+  const fresh = p.unscaled && p.image;
+  const openings = p.walls.filter((w) => w.opening);
+  let markers = copy(p.marks || []);
+  const types = [...devices, "Column", "Ignore"];
+  const review = fresh
+    ? '<div class="readgrid"><div><div id="sheet"></div><label>Click drawing to add a point' +
+      select("addType", ["Inspect", ...devices, "Column"], "Inspect") +
+      '</label><small id="feedback">Select a numbered point to reposition it. Click again to place.</small></div><div class="findings">' +
+      "<h4>Room labels · " +
+      p.rooms.length +
+      "</h4>" +
+      p.rooms
+        .map(
+          (r, i) =>
+            "<label>" +
+            r.id +
+            " · " +
+            esc(r.origin || "Check use") +
+            select("class" + i, kinds, r.kind) +
+            "</label>",
+        )
+        .join("") +
+      "<h4>Wall gaps · " +
+      openings.length +
+      "</h4>" +
+      openings
+        .map(
+          (o, i) =>
+            "<label>" +
+            o.id +
+            " · geometry estimate" +
+            select("gap" + i, ["door", "window", "wall", "Open"], o.kind) +
+            "</label>",
+        )
+        .join("") +
+      '<h4>Fixture & column candidates</h4><div id="markList"></div></div></div>'
+    : "";
+
   popup(
     "Calibrate drawing",
-    "<p>Enter the entire sheet width, including margins. This rescales plan positions and thicknesses. Ceiling height and service elevations stay fixed. Use the Measure tool to find a known span.</p>" +
-      field("width", "Full width (m)", p.w) +
+    (fresh
+      ? "<p>" +
+        (p.readFailed
+          ? "OCR unavailable. Review room uses manually. "
+          : p.widthHint
+            ? "Sheet width detected. Confirm the value before continuing. "
+            : "Enter the full sheet width including margins. ") +
+        "Check proposed locations. OCR scores refer to text only.</p>"
+      : "<p>Use full width including margins. Elevations stay fixed.</p>") +
+      (fresh && p.pages > 1 && lastDrawing
+        ? "<label>PDF page" +
+          select(
+            "sheetPage",
+            Array.from({ length: p.pages }, (_, i) => i + 1),
+            p.pageNo,
+          ) +
+          "</label>"
+        : "") +
+      review +
+      field(
+        "width",
+        "Full width (m)",
+        fresh && p.widthHint ? p.widthHint : p.w,
+      ) +
       wide("resize", "Confirm scale", "Ruler", "primary") +
       (p.rooms.length
         ? wide("resizeDesign", "Confirm & design all services", "Route") +
           wide("resizePlaza", "Confirm & open plaza", "Layers")
         : ""),
   );
+  if (!fresh) return;
+  if ($("#sheetPage"))
+    $("#sheetPage").onchange = () => lastDrawing(Number(val("sheetPage")));
+  let moving = -1;
+  function draw() {
+    const sheet = $("#sheet");
+    sheet.innerHTML =
+      '<svg viewBox="0 0 ' +
+      p.w +
+      " " +
+      p.d +
+      '"><image width="' +
+      p.w +
+      '" height="' +
+      p.d +
+      '" href="' +
+      p.image +
+      '"/>' +
+      p.rooms
+        .map(
+          (r) =>
+            '<rect x="' +
+            r.x +
+            '" y="' +
+            r.z +
+            '" width="' +
+            r.w +
+            '" height="' +
+            r.d +
+            '" fill="#08927612" stroke="#007864" stroke-width=".024"/><text x="' +
+            (r.x + 0.08) +
+            '" y="' +
+            (r.z + 0.25) +
+            '">' +
+            r.id +
+            "</text>",
+        )
+        .join("") +
+      openings
+        .map(
+          (o) =>
+            '<line x1="' +
+            o.x +
+            '" x2="' +
+            o.X +
+            '" y1="' +
+            o.z +
+            '" y2="' +
+            o.Z +
+            '" stroke="#c47410" stroke-width=".07"/><text x="' +
+            (o.x + o.X) / 2 +
+            '" y="' +
+            ((o.z + o.Z) / 2 - 0.08) +
+            '">' +
+            o.id +
+            "</text>",
+        )
+        .join("") +
+      markers
+        .map((m, i) =>
+          m.kind === "Ignore"
+            ? ""
+            : '<g data-mark="' +
+              i +
+              '"><circle cx="' +
+              m.x +
+              '" cy="' +
+              m.z +
+              '" r=".17" fill="' +
+              (moving === i ? "#ba5d13" : "#035f59") +
+              '"/><text x="' +
+              m.x +
+              '" y="' +
+              (m.z + 0.061) +
+              '" text-anchor="middle" style="fill:white">' +
+              (i + 1) +
+              "</text></g>",
+        )
+        .join("") +
+      "</svg>";
+    $("#markList").innerHTML = markers
+      .map(
+        (m, i) =>
+          "<label>" +
+          (i + 1) +
+          " · " +
+          esc(m.room) +
+          " · " +
+          esc(m.source) +
+          select("mark" + i, types, m.kind) +
+          "</label>",
+      )
+      .join("");
+    $("#markList").onchange = (e) => {
+      markers[+e.target.id.slice(4)].kind = e.target.value;
+      draw();
+    };
+    sheet.onclick = (e) => {
+      const g = e.target.closest("[data-mark]");
+      if (g && moving < 0) {
+        moving = +g.dataset.mark;
+        $("#feedback").textContent =
+          "Click a room to move point " + (moving + 1);
+        draw();
+        return;
+      }
+      const svg = sheet.querySelector("svg"),
+        pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+          svg.getScreenCTM().inverse(),
+        );
+      const room = within(p.rooms, pt.x, pt.y);
+      if (!room) {
+        $("#feedback").textContent = "Choose a position inside a shaded room.";
+        return;
+      }
+      const kind = moving >= 0 ? markers[moving].kind : val("addType");
+      if (kind === "Inspect" || (markers.length >= 300 && moving < 0)) return;
+      const i = moving >= 0 ? moving : markers.length;
+      markers[i] = {
+        kind,
+        x: pt.x,
+        z: pt.y,
+        room: room.id,
+        source: "Manual",
+        size: markers[i]?.size || 0,
+      };
+      moving = -1;
+      draw();
+      $("#feedback").textContent = "Updated point " + (i + 1);
+      $("#mark" + i).scrollIntoView({ block: "nearest" });
+    };
+  }
+  draw();
+  dialog.review = () => {
+    p.rooms.forEach((r, i) => {
+      if (r.kind !== val("class" + i)) {
+        r.kind = val("class" + i);
+        r.origin = "Manual";
+      }
+    });
+    openings.forEach((o, i) => (o.kind = val("gap" + i)));
+    p.walls = p.walls.filter((o) => o.kind !== "Open");
+    p.marks = markers.filter((m) => m.kind !== "Ignore");
+  };
 }
 function settings() {
   popup(
@@ -1100,6 +1322,9 @@ function settings() {
         field("floor", "Floor", p.floor, "color") +
         field("color", "Walls", p.color, "color") +
         field("marla", "ft² per marla", p.marla || 225) +
+        "<label>Exterior roof" +
+        select("roofType", ["Flat", "Terrace", "Gable"], p.roofType || "Flat") +
+        "</label>" +
         "<label>Resolution" +
         select(
           "quality",
@@ -1248,7 +1473,8 @@ function validate(q) {
     for (let o of q[k]) {
       if (
         (k === "rooms" && !kinds.includes(o.kind)) ||
-        (k === "walls" && !["wall", "glass", "door"].includes(o.kind)) ||
+        (k === "walls" &&
+          !["wall", "window", "glass", "door"].includes(o.kind)) ||
         (k === "blocks" && !["beam", "column"].includes(o.kind))
       )
         throw Error("Invalid type");
@@ -1276,6 +1502,25 @@ function validate(q) {
         throw Error("Invalid component");
     }
   }
+  if (
+    q.marks &&
+    (!Array.isArray(q.marks) ||
+      q.marks.length > 300 ||
+      q.marks.some((m) => ![m.x, m.z, m.size].every(Number.isFinite)))
+  )
+    throw Error("Invalid markers");
+  for (const room of q.rooms)
+    if (
+      room.anchors &&
+      (!Array.isArray(room.anchors) ||
+        room.anchors.length > 300 ||
+        room.anchors.some(
+          (a) =>
+            !devices.includes(a.kind) ||
+            ![a.u, a.v].every((v) => Number.isFinite(v) && v >= 0 && v <= 1),
+        ))
+    )
+      throw Error("Invalid fixture positions");
   if (q.image && !/^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(q.image))
     throw Error("Invalid image");
   if (
@@ -1325,32 +1570,36 @@ function input(project) {
   f.onchange = async () => {
     let file = f.files[0];
     if (!file) return;
-    try {
-      if (project) {
-        reopen(await file.text());
-        return;
+    const parse = async (pageNo = 1) => {
+      try {
+        if (project) {
+          reopen(await file.text());
+          return;
+        }
+        popup("Reading floor plan", "Processing geometry locally…");
+        let r = await recognize(file, pageNo);
+        if (!dialog.open || parse !== lastDrawing) return;
+        let q = {
+          ...demo(),
+          ...r,
+          ...(p.style
+            ? { style: copy(p.style), color: p.color, floor: p.floor }
+            : {}),
+          name: file.name.slice(0, 36),
+          blocks: [],
+          routes: [],
+          unscaled: true,
+        };
+        load(q);
+        changePage("Plan");
+        scale();
+      } catch (e) {
+        dialog.close();
+        toast(e.message);
       }
-      popup("Reading floor plan", "Processing geometry locally…");
-      let r = await recognize(file);
-      if (!dialog.open) return;
-      let q = {
-        ...demo(),
-        ...r,
-        ...(p.style
-          ? { style: copy(p.style), color: p.color, floor: p.floor }
-          : {}),
-        name: file.name.slice(0, 36),
-        blocks: [],
-        routes: [],
-        unscaled: true,
-      };
-      load(q);
-      changePage("Plan");
-      scale();
-    } catch (e) {
-      dialog.close();
-      toast(e.message);
-    }
+    };
+    lastDrawing = parse;
+    await parse();
   };
   f.click();
 }
@@ -1459,6 +1708,13 @@ function resize(width) {
     throw Error("Use a width of 1–200 m and unlock routes first.");
   let a = width / p.w;
   commit("Calibrated scale", () => {
+    const reviewing = p.unscaled && $("#sheet");
+    if (reviewing) dialog.review();
+    for (const m of p.marks || []) {
+      m.x *= a;
+      m.z *= a;
+      m.size *= a;
+    }
     for (let o of [p, ...all()]) {
       for (let k of ["x", "X", "Z", "z", "w", "d", "t"])
         if (typeof o[k] === "number") o[k] *= a;
@@ -1468,6 +1724,7 @@ function resize(width) {
           q[2] *= a;
         });
     }
+    if (p.unscaled && p.marks) attach(p);
     if (p.unscaled) {
       p.unscaled = false;
       base = copy(p);
@@ -1512,17 +1769,29 @@ function assistant(answer = "") {
         ),
       ) +
       '<form id="ask" class="row"><input id="query" placeholder="Ask about this design" required><button class="primary">Run</button></form>' +
+      '<div class="row"><button id="speak">Dictate locally</button><button id="motion">Enable camera gestures</button></div><small id="inputStatus">Optional on-device controls. Speech needs a local English pack. Camera detects broad swipes. Nothing is recorded.</small>' +
       history
         .slice(-4)
         .map((s) => "<p>" + esc(s) + "</p>")
         .join(""),
   );
+  mountInputs(dialog);
   $("#query").focus();
   $("#ask").onsubmit = (e) => {
     e.preventDefault();
     let q = val("query").toLowerCase();
     history.push(q);
     dialog.close();
+    if (/arcade/.test(q)) return action("arcade");
+    if (/plaza|multi.floor/.test(q)) return action("plaza");
+    if (/exterior|facade/.test(q)) return action("facade");
+    if (/walk/.test(q)) return action("walk");
+    if (/zoom in|closer/.test(q)) return action("in");
+    if (/zoom out|further/.test(q)) return action("out");
+    if (/top view|overhead/.test(q)) return action("top");
+    if (/import|load drawing/.test(q)) return action("import");
+    if (/floor plan|edit plan/.test(q)) return action("Plan");
+    if (/show model|3d model/.test(q)) return action("Model");
     if (/generate|design all|route all/.test(q)) return action("generate");
     if (/simulate|flow|pressure|demand/.test(q)) return action("study");
     if (/reference|photo/.test(q)) return action("photo");
@@ -1646,6 +1915,10 @@ async function action(id) {
       tool = "Room";
       render();
       break;
+    case "arcade":
+      launchPlaza ??= plazaUI(() => p);
+      launchPlaza("arcade");
+      break;
     case "plaza":
     case "plazaMap":
     case "resizePlaza":
@@ -1727,6 +2000,7 @@ async function action(id) {
         floor: val("floor"),
         color: val("color"),
         quality: val("quality"),
+        roofType: val("roofType"),
       };
       commit("Model settings", () => Object.assign(p, data));
       break;

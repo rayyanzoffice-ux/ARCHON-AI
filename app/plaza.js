@@ -33,6 +33,7 @@ export const deviceNames = [
   "Sprinklers",
   "Detectors",
   "Appliances",
+  "Showers",
 ];
 export const uses = [
   "Shop",
@@ -153,6 +154,9 @@ export function useOf(r) {
       lobby: "Lobby",
       garden: "Void",
       bedroom: "Office",
+      office: "Office",
+      shop: "Shop",
+      stairs: "Lobby",
     }[r.kind] || "Shop"
   );
 }
@@ -181,6 +185,7 @@ export function counts(use, r) {
     n(18),
     n(65),
     food ? 4 : use === "Plant" ? 2 : 0,
+    0,
   ];
 }
 const round = (x) => Math.round(x * 1e5) / 1e5;
@@ -225,6 +230,7 @@ const services = [
   ["fire"],
   ["electrical"],
   ["electrical"],
+  ["water", "hot", "drain"],
 ];
 const labels = [
   "Light",
@@ -239,11 +245,17 @@ const labels = [
   "Sprinkler",
   "Detector",
   "Appliance",
+  "Shower",
 ];
 export function zone(p, c, r, f) {
   const key = f + "-" + r.id,
     use = c.areas[key] || c.areas[r.id] || useOf(r);
-  return { use, qty: c.edits[key] || c.edits[r.id] || counts(use, r) };
+  const qty = counts(use, r);
+  for (let i = 0; i < labels.length; i++) {
+    const count = r.anchors?.filter((a) => a.kind === labels[i]).length;
+    if (count && use !== "Void") qty[i] = count;
+  }
+  return { use, qty: c.edits[key] || c.edits[r.id] || qty };
 }
 function point(r, i, j, n) {
   const w = r.w,
@@ -282,7 +294,8 @@ export function endpoints(p, c, f) {
           throw Error("Use up to 500 of each device in one zone.");
         if (out.length > 12000)
           throw Error("Split large fixture sets into multiple plans.");
-        const [dx, dz] = point(r, i, j, n);
+        const pin = r.anchors?.filter((a) => a.kind === labels[i])[j];
+        const [dx, dz] = pin ? [pin.u * r.w, pin.v * r.d] : point(r, i, j, n);
         for (const system of services[i]) {
           const offset =
             system === "hot" ? 0.13 : system === "water" ? -0.13 : 0;
@@ -299,6 +312,7 @@ export function endpoints(p, c, f) {
             0.0,
             c.height - 0.1,
             0.54,
+            1.05,
           ][i];
           const height =
             system === "fire"
@@ -314,6 +328,7 @@ export function endpoints(p, c, f) {
             z: r.z + dz,
             y: height,
             group: i,
+            marked: !!pin,
           });
         }
       }
@@ -597,7 +612,11 @@ export function buildPlaza(p, c) {
             if (!best.priority) break;
           }
         }
-        if (best.priority && panel && e[1] < y0) {
+        if (
+          best.priority &&
+          (panel || k === "water" || k === "hot") &&
+          e[1] < y0
+        ) {
           // Try dropping beside the terminal and returning at device height.
           for (const dx of [-0.36, 0, 0.36])
             for (const dz of [-0.36, 0, 0.36]) {
@@ -616,7 +635,9 @@ export function buildPlaza(p, c) {
               const target = [...e];
               e[0] = u;
               e[2] = v;
-              const candidate = evaluate([start, [x, v], [u, v]]);
+              let candidate = evaluate([start, [x, v], [u, v]]);
+              if (candidate.priority)
+                candidate = evaluate([start, [u, z], [u, v]]);
               e[0] = target[0];
               e[2] = target[2];
               if (candidate.priority) continue;
@@ -645,7 +666,7 @@ export function buildPlaza(p, c) {
               best = candidate;
             }
         }
-        if (best.priority && !c.changes[id] && room !== "ROOF") {
+        if (best.priority && !d.marked && !c.changes[id] && room !== "ROOF") {
           const zone = plate.rooms.find((r) => r.id === room),
             u = e[0],
             v = e[2];
@@ -737,6 +758,7 @@ export function buildPlaza(p, c) {
         room,
         kind,
         circuit,
+        source: c.changes[id] ? "Manual" : d.marked ? "Drawing" : "Proposed",
         pts: branch,
         endpoint,
         issue,

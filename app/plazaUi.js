@@ -1,3 +1,5 @@
+import arcade from "../demo-projects/Arcade-plaza.json";
+import { attach } from "./readMarks.js";
 import { inputs, gaps } from "./study.js";
 import { recognize } from "./import.js";
 import {
@@ -199,6 +201,7 @@ export function plazaUI(current) {
           esc(sel.id) +
           "</small>" +
           row("Circuit", esc(sel.circuit)) +
+          row("Placement", esc(sel.source)) +
           row("Path", fmt(sel.length) + " m") +
           (sel.type
             ? row("Branch current", fmt(sel.amps) + " A") +
@@ -563,7 +566,7 @@ export function plazaUI(current) {
             i === Math.max(0, view.floor),
           ),
         ).join("") +
-        '</select></label><input type="file" id="plsheet" accept=".jpg,.png,.jpeg,.pdf,.svg,.dxf">' +
+        '</select></label><label>PDF page (ignored for images)<input type=number min=1 step=1 id=plpageNo value=1></label><input type="file" id="plsheet" accept=".jpg,.png,.jpeg,.pdf,.svg,.dxf">' +
         button("revert", "Restore repeated floor", "wide") +
         '<p id="plstatus"></p>',
     );
@@ -573,7 +576,7 @@ export function plazaUI(current) {
       if (!file) return;
       $("status").textContent = "Reading drawing…";
       try {
-        const rec = await recognize(file);
+        const rec = await recognize(file, num("pageNo"));
         if (!modal.open || !$("sheet") || $("sheet").files[0] !== file) return;
         const scale = p.w / rec.w;
         if (!rec.rooms.length || Math.abs(rec.d * scale - p.d) > p.d * 0.015)
@@ -593,8 +596,15 @@ export function plazaUI(current) {
           h: c.height,
           rooms: rec.rooms,
           walls: rec.walls,
-          blocks: p.blocks,
+          blocks: p.blocks.filter((o) => !o.fromMark),
+          marks: rec.marks.map((m) => ({
+            ...m,
+            x: m.x * scale,
+            z: m.z * scale,
+            size: m.size * scale,
+          })),
         };
+        attach(q);
         a.plates ??= {};
         a.plates[level] = q;
         Object.assign(a.areas, defaults(q).areas);
@@ -676,6 +686,8 @@ export function plazaUI(current) {
         )
       )
         throw Error("Invalid geometry");
+    for (const qty of Object.values(a.edits))
+      if (Array.isArray(qty) && qty.length === 12) qty.push(0);
     for (let v of Object.values(a.edits))
       if (
         !Array.isArray(v) ||
@@ -854,7 +866,7 @@ export function plazaUI(current) {
       if (act === "notes")
         show(
           "Design assumptions",
-          "<p>A base plate repeats unless replaced by a level drawing. All devices are proposed from area, perimeter and use. Confirm counts and positions. Each electrical endpoint has a conceptual radial run to the floor panel. L, N and PE are listed separately. Switch associations are logical. Branch area estimates cover voltage drop only. Water and drains use shared risers. A sloped branch may need a raised trap. The fire layer shows illustrative sprinkler paths only.</p><p>Cross-service clearances, structural boxes and walls marked solid are screened. Ordinary wall and slab crossings require review. Same-system conflicts, code compliance and service capacity are outside these checks. Prices are sample PKR rates.</p><p>Save plaza JSON before closing. The workspace uses the room geometry from Model and has its own service plan.</p>",
+          "<p>A base plate repeats unless replaced by a level drawing. Drawing points take precedence. Other devices are proposed from area, perimeter and use. Confirm counts and positions. Each electrical endpoint has a conceptual radial run to the floor panel. L, N and PE are listed separately. Switch associations are logical. Branch area estimates cover voltage drop only. Water and drains use shared risers. A sloped branch may need a raised trap. The fire layer shows illustrative sprinkler paths only.</p><p>Cross-service clearances, structural boxes and walls marked solid are screened. Ordinary wall and slab crossings require review. Same-system conflicts, code compliance and service capacity are outside these checks. Prices are sample PKR rates.</p><p>Save plaza JSON before closing. The workspace uses the room geometry from Model and has its own service plan.</p>",
         );
       if (act === "export")
         show(
@@ -881,6 +893,9 @@ export function plazaUI(current) {
   };
   return (mode) => {
     panel.showModal();
-    switchTo(mode);
+    if (mode === "arcade") {
+      check(structuredClone(arcade));
+      $("source").value = "saved";
+    } else switchTo(mode);
   };
 }

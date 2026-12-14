@@ -1,4 +1,8 @@
-ARCHON 3.0 beta 1   |   Coordination prototype
+ARCHON 3.0 beta 2   |   Coordination prototype
+Open Arcade, then choose Detour lab from the top menu. Select Edit route.
+Use Compare costs to inspect automatic and direct alternatives. Try Measure
+or Place bends. Apply, Lock route and Save project to retain the path.
+
 New in beta 1
 Import Arcade.pdf. Verify the width or pick a known span in metres.
 Check all proposed symbols before confirming. In Coordination open

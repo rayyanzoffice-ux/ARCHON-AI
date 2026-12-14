@@ -1,3 +1,4 @@
+import { searchPath, via } from "./pathfinder.js";
 import { demand } from "./demand.js";
 import { traceNetwork } from "./network.js";
 import { study } from "./study.js";
@@ -423,6 +424,8 @@ export function buildPlaza(p, c) {
     !Number.isFinite(c.height)
   )
     throw Error("Use 1–30 levels and a floor height of 3–9 m.");
+  const edits = c.routing || {};
+  const lockIds = new Set(Object.keys(edits).filter((id) => edits[id]?.locked));
   const routes = [],
     totals = {},
     h = c.height,
@@ -516,6 +519,10 @@ export function buildPlaza(p, c) {
         ? { ...d, id, x: moved.x, y: moved.y, z: moved.z }
         : { ...d, id };
     });
+    if (lockIds.size)
+      records.sort(
+        (a, b) => Number(lockIds.has(b.id)) - Number(lockIds.has(a.id)),
+      );
     const cacheKey =
       (plate !== p ? "custom" + f : "default") +
       (f === c.floors - 1 ? "top" : "level") +
@@ -531,6 +538,7 @@ export function buildPlaza(p, c) {
           !!c.changes[d.id],
           d.marked,
           d.manualId,
+          edits[d.id],
         ]),
       );
     let prev = floorSets.get(cacheKey);
@@ -564,6 +572,7 @@ export function buildPlaza(p, c) {
         panel = k === "electrical" || k === "data";
       const a = [x, y0, z],
         e = core ? a : [d.x, d.y, d.z].map(round);
+      const edit = edits[id];
       let reason = core
           ? "Vertical connection to the level distribution point."
           : "Direct orthogonal run at the service elevation.",
@@ -580,7 +589,7 @@ export function buildPlaza(p, c) {
           [start, [x, e[2]], end],
           [start, [e[0], z], end],
         ];
-        const evaluate = (path2) => {
+        const evaluate = (path2, frozen) => {
           let walk = 0,
             pts = [a];
           for (let i = 1; i < path2.length; i++) {
@@ -604,6 +613,45 @@ export function buildPlaza(p, c) {
                 ? "Insufficient fall space"
                 : "";
           if (len(dest, last) > 1e-6) pts.push([...dest]);
+          if (frozen) {
+            if (
+              !Array.isArray(frozen) ||
+              frozen.length < 2 ||
+              frozen.length > 512 ||
+              frozen.some(
+                (q) =>
+                  !Array.isArray(q) ||
+                  q.length !== 3 ||
+                  !q.every(Number.isFinite) ||
+                  q[0] < 0 ||
+                  q[2] < 0 ||
+                  q[0] > p.w ||
+                  q[2] > p.d ||
+                  q[1] < 0 ||
+                  q[1] > h,
+              ) ||
+              len(frozen[0], a) > 1e-5 ||
+              len(frozen.at(-1), edit.end) > 1e-5 ||
+              len(edit.anchor, e) > 1e-5 ||
+              edit.height !== h
+            )
+              throw Error(
+                "Unlock " +
+                  id +
+                  " before changing its port, point or level height.",
+              );
+            pts = frozen.map((q) => [...q]);
+            problem = "";
+            for (let j = 1; j < pts.length; j++) {
+              const u = pts[j - 1],
+                v = pts[j],
+                run = Math.hypot(u[0] - v[0], u[2] - v[2]);
+              if (Math.abs((u[0] - v[0]) * (u[2] - v[2])) > 1e-8)
+                throw Error("Invalid locked path");
+              if (low(k) && v[1] - u[1] < run * c.slope - 1e-6)
+                problem = "Insufficient locked fall";
+            }
+          }
           for (let j = 1; j < pts.length; j++) {
             let u = pts[j - 1],
               v = pts[j],
@@ -635,128 +683,222 @@ export function buildPlaza(p, c) {
         };
         let best = evaluate(paths[0]);
         const directIssue = best.problem;
-        if (best.problem) {
-          for (let o of obs) {
-            if (!best.problem.endsWith(" " + o.id)) continue;
-            for (let i = 0; i < 2; i++) {
-              const u =
-                  o.box[i][0] + (i ? 1 : -1) * (radius[k] + c.clear + 0.04),
-                v = o.box[i][2] + (i ? 1 : -1) * (radius[k] + c.clear + 0.04);
-              if (u > 0 && u < p.w) paths.push([start, [u, z], [u, e[2]], end]);
-              if (v > 0 && v < p.d) paths.push([start, [x, v], [e[0], v], end]);
-            }
-          }
-          for (const offset of [-0.35, 0.35, -0.72, 0.72]) {
-            const v = e[2] + offset,
-              u = e[0] + offset;
-            if (v > 0.15 && v < p.d - 0.15)
-              paths.push([start, [x, v], [e[0], v], end]);
-            if (u > 0.15 && u < p.w - 0.15)
-              paths.push([start, [u, z], [u, e[2]], end]);
-          }
-          for (let path2 of paths.slice(1)) {
-            let candidate = evaluate(path2);
-            if (
-              candidate.priority < best.priority ||
-              (candidate.priority === best.priority &&
-                candidate.walk < best.walk)
+        if (edit?.locked) {
+          best = evaluate([start], edit.locked);
+          reason = "Locked geometry · checked against current obstacles.";
+        } else if (edit?.points) {
+          if (
+            !Array.isArray(edit.points) ||
+            edit.points.length > 32 ||
+            edit.points.some(
+              (q) =>
+                !Array.isArray(q) ||
+                q.length !== 2 ||
+                !q.every(Number.isFinite) ||
+                q[0] < 0 ||
+                q[1] < 0 ||
+                q[0] > p.w ||
+                q[1] > p.d,
             )
-              best = candidate;
-            if (!best.priority) break;
-          }
-        }
-        if (
-          best.priority &&
-          (panel || k === "water" || k === "hot") &&
-          e[1] < y0
-        ) {
-          // Try dropping beside the terminal and returning at device height.
-          for (const dx of [-0.36, 0, 0.36])
-            for (const dz of [-0.36, 0, 0.36]) {
-              if (!best.priority) break;
-              const u = e[0] + dx,
-                v = e[2] + dz;
-              if (
-                (dx && dz) ||
-                (!dx && !dz) ||
-                u < 0.06 ||
-                v < 0.06 ||
-                u >= p.w - 0.06 ||
-                v >= p.d - 0.06
-              )
-                continue;
-              const target = [...e];
-              e[0] = u;
-              e[2] = v;
-              let candidate = evaluate([start, [x, v], [u, v]]);
-              if (candidate.priority)
-                candidate = evaluate([start, [u, z], [u, v]]);
-              e[0] = target[0];
-              e[2] = target[2];
-              if (candidate.priority) continue;
-              const last = candidate.pts.at(-1),
-                bounds = extent(last, target, radius[k] + c.clear);
-              if (
-                obs.some(
-                  (o) =>
-                    overlaps(bounds, o.box) &&
-                    boxDistance(last, target, ...o.box)[0] <
-                      radius[k] + c.clear,
-                )
-              )
-                continue;
-              if (
-                placed.some(
-                  (o) =>
-                    o.k !== k &&
-                    overlaps(bounds, o.box) &&
-                    lineDistance(last, target, o.a, o.b)[0] <
-                      radius[k] + radius[o.k] + c.clear,
-                )
-              )
-                continue;
-              candidate.pts.push(target);
-              best = candidate;
+          )
+            throw Error("Invalid waypoint");
+          best = evaluate(via(start, end, edit.points, edit.firstX));
+          reason =
+            "Manual · " +
+            edit.points.length +
+            " waypoint(s), " +
+            (edit.firstX ? "X" : "Z") +
+            " first.";
+        } else {
+          if (best.problem) {
+            for (let o of obs) {
+              if (!best.problem.endsWith(" " + o.id)) continue;
+              for (let i = 0; i < 2; i++) {
+                const u =
+                    o.box[i][0] + (i ? 1 : -1) * (radius[k] + c.clear + 0.04),
+                  v = o.box[i][2] + (i ? 1 : -1) * (radius[k] + c.clear + 0.04);
+                if (u > 0 && u < p.w)
+                  paths.push([start, [u, z], [u, e[2]], end]);
+                if (v > 0 && v < p.d)
+                  paths.push([start, [x, v], [e[0], v], end]);
+              }
             }
-        }
-        if (best.priority && !d.marked && !c.changes[id] && room !== "ROOF") {
-          const zone = plate.rooms.find((r) => r.id === room),
-            u = e[0],
-            v = e[2];
-          // Only shift a suggested point within its own room, never a manually pinned fixture.
-          for (let [dx, dz] of [
-            [0, 0.16],
-            [0, -0.16],
-            [0.16, 0],
-            [-0.16, 0],
-            [0.21, 0.21],
-            [-0.21, -0.21],
-          ]) {
-            if (
-              u + dx <= zone.x + 0.06 ||
-              u + dx >= zone.x + zone.w - 0.06 ||
-              v + dz <= zone.z + 0.06 ||
-              v + dz >= zone.z + zone.d - 0.06
-            )
-              continue;
-            e[0] = u + dx;
-            e[2] = v + dz;
-            const candidate = evaluate([start, [x, e[2]], [e[0], e[2]]]);
-            if (!candidate.priority) {
-              best = candidate;
-              break;
+            for (const offset of [-0.35, 0.35, -0.72, 0.72]) {
+              const v = e[2] + offset,
+                u = e[0] + offset;
+              if (v > 0.15 && v < p.d - 0.15)
+                paths.push([start, [x, v], [e[0], v], end]);
+              if (u > 0.15 && u < p.w - 0.15)
+                paths.push([start, [u, z], [u, e[2]], end]);
+            }
+            for (let path2 of paths.slice(1)) {
+              let candidate = evaluate(path2);
+              if (
+                candidate.priority < best.priority ||
+                (candidate.priority === best.priority &&
+                  candidate.walk + 0.18 * candidate.pts.length <
+                    best.walk + 0.18 * best.pts.length - 1e-7)
+              )
+                best = candidate;
+              if (
+                !best.priority &&
+                best.walk <= Math.abs(x - e[0]) + Math.abs(z - e[2]) + 1e-6 &&
+                best.pts.length <= 4
+              )
+                break;
             }
           }
-          e[0] = u;
-          e[2] = v;
+          let usedSearch = false;
+          if (
+            best.priority ||
+            (directIssue &&
+              best.walk > Math.abs(x - e[0]) + Math.abs(z - e[2]) + 1e-6)
+          ) {
+            const pad = radius[k] + c.clear;
+            const barriers = [
+              ...obs,
+              ...placed.filter((o) => o.k !== k),
+            ].filter(
+              (o) =>
+                o.box[1][1] + pad >= y0 && (low(k) || o.box[0][1] - pad <= y0),
+            );
+            const lanes = barriers.map((o) =>
+              o.box.map((q, i) =>
+                [q[0], q[2]].map((v) => v + (i ? pad : -pad)),
+              ),
+            );
+            const free = (u, v, walk, l) => {
+              const A = [u[0], y0 + (low(k) ? walk * c.slope : 0), u[1]],
+                B = [v[0], y0 + (low(k) ? (walk + l) * c.slope : 0), v[1]];
+              const box = extent(A, B, pad);
+              return (
+                B[1] <= h - radius[k] &&
+                !barriers.some(
+                  (o) =>
+                    overlaps(box, o.box) &&
+                    (o.k
+                      ? lineDistance(A, B, o.a, o.b)[0] <
+                        pad + radius[o.k] - 1e-6
+                      : boxDistance(A, B, ...o.box)[0] < pad),
+                )
+              );
+            };
+            if (free(start, start, 0, 0) && (low(k) || free(end, end, 0, 0))) {
+              const route = searchPath(start, end, [p.w, p.d], lanes, free);
+              if (route) {
+                const alt = evaluate(route);
+                if (
+                  alt.priority < best.priority ||
+                  (!alt.priority &&
+                    alt.walk + 0.18 * alt.pts.length <
+                      best.walk + 0.18 * best.pts.length)
+                ) {
+                  best = alt;
+                  usedSearch = true;
+                }
+              }
+            }
+          }
+          if (
+            best.priority &&
+            (panel || k === "water" || k === "hot") &&
+            e[1] < y0
+          ) {
+            // Try dropping beside the terminal and returning at device height.
+            for (const dx of [-0.36, 0, 0.36])
+              for (const dz of [-0.36, 0, 0.36]) {
+                if (!best.priority) break;
+                const u = e[0] + dx,
+                  v = e[2] + dz;
+                if (
+                  (dx && dz) ||
+                  (!dx && !dz) ||
+                  u < 0.06 ||
+                  v < 0.06 ||
+                  u >= p.w - 0.06 ||
+                  v >= p.d - 0.06
+                )
+                  continue;
+                const target = [...e];
+                e[0] = u;
+                e[2] = v;
+                let candidate = evaluate([start, [x, v], [u, v]]);
+                if (candidate.priority)
+                  candidate = evaluate([start, [u, z], [u, v]]);
+                e[0] = target[0];
+                e[2] = target[2];
+                if (candidate.priority) continue;
+                const last = candidate.pts.at(-1),
+                  bounds = extent(last, target, radius[k] + c.clear);
+                if (
+                  obs.some(
+                    (o) =>
+                      overlaps(bounds, o.box) &&
+                      boxDistance(last, target, ...o.box)[0] <
+                        radius[k] + c.clear,
+                  )
+                )
+                  continue;
+                if (
+                  placed.some(
+                    (o) =>
+                      o.k !== k &&
+                      overlaps(bounds, o.box) &&
+                      lineDistance(last, target, o.a, o.b)[0] <
+                        radius[k] + radius[o.k] + c.clear,
+                  )
+                )
+                  continue;
+                candidate.pts.push(target);
+                best = candidate;
+              }
+          }
+          if (best.priority && !d.marked && !c.changes[id] && room !== "ROOF") {
+            const zone = plate.rooms.find((r) => r.id === room),
+              u = e[0],
+              v = e[2];
+            // Only shift a suggested point within its own room, never a manually pinned fixture.
+            for (let [dx, dz] of [
+              [0, 0.16],
+              [0, -0.16],
+              [0.16, 0],
+              [-0.16, 0],
+              [0.21, 0.21],
+              [-0.21, -0.21],
+            ]) {
+              if (
+                u + dx <= zone.x + 0.06 ||
+                u + dx >= zone.x + zone.w - 0.06 ||
+                v + dz <= zone.z + 0.06 ||
+                v + dz >= zone.z + zone.d - 0.06
+              )
+                continue;
+              e[0] = u + dx;
+              e[2] = v + dz;
+              const candidate = evaluate([start, [x, e[2]], [e[0], e[2]]]);
+              if (!candidate.priority) {
+                best = candidate;
+                break;
+              }
+            }
+            e[0] = u;
+            e[2] = v;
+          }
+          if (directIssue)
+            reason = best.problem
+              ? "No clear path in the tested alternatives. Initial check — " +
+                directIssue
+              : "Changed the approach to avoid " +
+                directIssue.toLowerCase() +
+                ".";
+          if (usedSearch)
+            reason =
+              "A* detour · " +
+              (best.pts.length - 2) +
+              " bends. Initial conflict: " +
+              directIssue +
+              ". Ranked by length plus 0.18 m per turn.";
         }
-        if (directIssue)
-          reason = best.problem
-            ? "No clear path in the tested alternatives. Initial check — " +
-              directIssue
-            : "Changed the approach to avoid " +
-              directIssue.toLowerCase() +
-              ".";
         path = best.pts;
         issue = best.problem;
       }
@@ -821,7 +963,11 @@ export function buildPlaza(p, c) {
             "-" +
             (1 + Math.floor(((parseInt(kind.split(" ").at(-1)) || 1) - 1) / 6))
           : "L" + (f + 1) + "-" + codes[k];
+      if (edit?.locked) lockIds.delete(id);
       routes.push({
+        locked: !!edit?.locked,
+        local: path,
+        anchor: e,
         id,
         system: k,
         floor: f,
@@ -869,6 +1015,8 @@ export function buildPlaza(p, c) {
     };
     cost += quantity * c.rates[system];
   }
+  if (lockIds.size)
+    throw Error("Unlock " + [...lockIds][0] + " before removing it.");
   const analysis = study(routes, c, cost);
   const network = traceNetwork(routes, c, roots);
   analysis.slope = c.slope;

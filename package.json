@@ -16,6 +16,6 @@
   "license": "MIT",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node tests/engine.mjs && node tests/design.mjs && node tests/plaza.mjs && node tests/study.mjs && node tests/network.mjs && node tests/demand.mjs"
+    "test": "node tests/engine.mjs && node tests/design.mjs && node tests/plaza.mjs && node tests/study.mjs && node tests/network.mjs && node tests/demand.mjs && node tests/routing.mjs"
   }
 }

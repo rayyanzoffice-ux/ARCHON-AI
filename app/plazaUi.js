@@ -1,3 +1,4 @@
+import { editor } from "./routeEditor.js";
 import { sheet, profile, short } from "./sheet.js";
 import { ports } from "./network.js";
 import arcade from "../demo-projects/Arcade-plaza.json";
@@ -55,7 +56,7 @@ export function plazaUI(current) {
   panel.id = "plaza";
   document.body.appendChild(panel);
   panel.innerHTML =
-    '<div class="plhead"><strong>ARCHON</strong><b>Coordination</b><select id="plsource"><option value="demo">Market Square · estimates</option><option value="arcade">Arcade · marked points</option><option value="map">Current plan</option></select><span class="spacer"></span>' +
+    '<div class="plhead"><strong>ARCHON</strong><b>Coordination</b><select id="plsource"><option value="demo">Market Square · estimates</option><option value="arcade">Arcade · marked points</option><option value="maze">Detour lab · barriers</option><option value="map">Current plan</option></select><span class="spacer"></span>' +
     button("undo", "Undo") +
     button("load", "Open") +
     button("save", "Save project") +
@@ -231,6 +232,12 @@ export function plazaUI(current) {
           " · " +
           esc(sel.reason) +
           "</p>" +
+          (sel.room !== "CORE"
+            ? '<div class="tools">' +
+              (sel.locked ? "" : button("draft", "Edit route", "primary")) +
+              button("freeze", sel.locked ? "Unlock route" : "Lock route") +
+              "</div>"
+            : "") +
           row("Port", esc(sel.responsibility)) +
           row("Continuity", sel.connected ? "Linked" : "Disconnected") +
           (sel.upstream
@@ -337,7 +344,9 @@ export function plazaUI(current) {
             )
             .join("") +
           "</details>" +
-          (sel.room !== "CORE" ? button("move", "Move endpoint", "wide") : "") +
+          (sel.room !== "CORE" && !sel.locked
+            ? button("move", "Move endpoint", "wide")
+            : "") +
           (sel.manualId
             ? button("removePoint", "Remove placed fixture", "wide warn")
             : "") +
@@ -1079,7 +1088,15 @@ export function plazaUI(current) {
     const old = drafts[k];
     source = k;
     if (old && k !== "map") setup(...old);
-    else if (k === "arcade") {
+    else if (k === "maze") {
+      const { plan } = structuredClone(arcade);
+      plan.name = "Detour lab";
+      plan.blocks.push(
+        { x: 6, z: 0, w: 0.3, d: 8, h: 3, y: 0, kind: "column", id: "A" },
+        { x: 4, z: 5, w: 0.3, d: 6.99, h: 3, y: 0, kind: "column", id: "B" },
+      );
+      setup(plan, defaults(plan));
+    } else if (k === "arcade") {
       const example = structuredClone(arcade);
       example.config.scope = "marked";
       example.config.rain = 0;
@@ -1096,6 +1113,7 @@ export function plazaUI(current) {
         q.coordination ? structuredClone(q.coordination) : undefined,
       );
     else setup(sample());
+    if (k === "maze") pick(r.routes.find((x) => x.system === "water").id);
     source = k;
     $("source").value = k;
   }
@@ -1119,13 +1137,45 @@ export function plazaUI(current) {
     e.preventDefault();
     const [act, k] = t.dataset.p.split("/");
     try {
+      if (act === "draft" || act === "freeze") {
+        const route = r.routes.find((x) => x.id === view.selected);
+        if (!route || route.room === "CORE") return;
+        if (act === "draft") {
+          if (!route.locked)
+            editor({ p, c, r, route, show, apply, modal, esc, row });
+        } else {
+          const next = structuredClone(c);
+          next.routing ??= {};
+          const prior = next.routing[route.id];
+          if (route.locked) {
+            if (prior.points)
+              next.routing[route.id] = {
+                points: prior.points,
+                firstX: prior.firstX,
+              };
+            else delete next.routing[route.id];
+          } else
+            next.routing[route.id] = {
+              ...prior,
+              locked: route.local,
+              anchor: route.anchor,
+              end: route.local.at(-1),
+              height: c.height,
+            };
+          apply(next);
+        }
+        return;
+      }
       if (act === "removePoint") {
         const id = r.routes.find((x) => x.id === view.selected)?.manualId;
         if (id) {
           const next = structuredClone(c);
           next.pins = next.pins.filter((x) => x.id !== id);
           for (const path of r.routes)
-            if (path.manualId === id) delete next.changes[path.id];
+            if (path.manualId === id) {
+              delete next.changes[path.id];
+              if (next.routing && !path.locked) delete next.routing[path.id];
+            }
           previewEdit(next, "Remove all connections for this fixture");
         }
       }
